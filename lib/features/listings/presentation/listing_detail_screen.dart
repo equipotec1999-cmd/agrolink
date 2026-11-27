@@ -890,13 +890,31 @@ class _SellerCard extends StatelessWidget {
             children: [
               _Metric(value: '${s.completedOps}', label: 'Operaciones'),
               _Metric(value: s.responseTime ?? 'Sin datos', label: 'Respuesta'),
-              _Metric(value: s.cancellations != null ? '${s.cancellations}' : '—', label: 'Cancelaciones'),
+              _Metric(
+                value: s.accuracy + s.fulfillment + s.communication == 0
+                    ? 'Nuevo'
+                    : ((s.accuracy + s.fulfillment + s.communication) / 3).toStringAsFixed(1),
+                label: 'Calificación',
+              ),
             ],
           ),
           const SizedBox(height: 16),
           _RatingBar(label: 'Exactitud', value: s.accuracy),
           _RatingBar(label: 'Cumplimiento', value: s.fulfillment),
           _RatingBar(label: 'Comunicación', value: s.communication),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/sellers/${s.id}'),
+              icon: const Icon(Icons.star_outline_rounded, color: AppColors.lime, size: 18),
+              label: Text('Ver reseñas y reputación', style: AppText.label.copyWith(color: AppColors.lime)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Colors.white24),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
         ],
       ),
     );

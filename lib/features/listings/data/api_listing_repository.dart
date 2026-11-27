@@ -133,16 +133,16 @@ class ApiListingRepository implements ListingRepository {
     final body = {
       'product_type_id': type.backendId,
       'title': draft.title.trim(),
-      if (draft.description.trim().isNotEmpty) 'description': draft.description.trim(),
+      if (draft.descriptionForApi.isNotEmpty) 'description': draft.descriptionForApi,
       if (draft.priceType != PriceType.quote) 'price': double.tryParse(draft.price),
       'price_type': _priceTypeWire(draft.priceType ?? type.priceTypes.first),
       // Si el vendedor ingresó en toneladas, el borrador lo convierte a kg
       // (el backend siempre guarda la cantidad en la unidad declarada).
       'quantity': draft.quantityForApi,
       'unit': draft.effectiveUnit,
-      'sale_mode': draft.isLot ? 'lot' : 'individual',
+      'sale_mode': draft.saleIsLot ? 'lot' : 'individual',
       'negotiable': draft.negotiable,
-      'attributes': draft.attributes,
+      'attributes': draft.attributesForApi,
       'location': {
         'state': draft.state,
         'municipality': draft.municipality,

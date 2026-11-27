@@ -184,6 +184,9 @@ class _ReportsTab extends ConsumerWidget {
                       if (r.listingStatus.isNotEmpty && r.listingStatus != 'publicada') 'Estado: ${r.listingStatus}',
                       if (r.description != null && r.description!.isNotEmpty) '📝 ${r.description!}',
                       'Reportó: ${r.reporter}',
+                      if (r.account != null && (r.account!.warnings > 0 || r.account!.suspendedUntil != null))
+                        'Historial: ${r.account!.warnings} advertencia(s)'
+                            '${r.account!.suspendedUntil != null ? ' · sancionada hasta ${formatDate(r.account!.suspendedUntil!)}' : ''}',
                     ],
                     actions: [
                       Expanded(
@@ -206,25 +209,196 @@ class _ReportsTab extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: r.isUserReport
-                            ? AgroButton(
-                                label: 'Atendido',
-                                tone: ButtonTone.lime,
-                                height: 44,
-                                onTap: () => resolve(r, ReportAction.resolve, askNote: true),
-                              )
-                            : AgroButton(
-                                label: 'Suspender',
-                                tone: ButtonTone.lime,
-                                height: 44,
-                                onTap: () => resolve(r, ReportAction.hideListing, askNote: true),
-                              ),
+                        child: AgroButton(
+                          label: 'Medidas',
+                          tone: ButtonTone.lime,
+                          height: 44,
+                          onTap: () => _takeAction(context, ref, r),
+                        ),
                       ),
                     ],
                   );
                 },
               ),
             ),
+    );
+  }
+}
+
+/// Abre la hoja de medidas y aplica la elegida.
+Future<void> _takeAction(BuildContext context, WidgetRef ref, ReportItem r) async {
+  final choice = await showModalBottomSheet<_Decision>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (_) => _ActionSheet(report: r),
+  );
+  if (choice == null || !context.mounted) return;
+  if (choice.action == ReportAction.deleteAccount) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Eliminar la cuenta?'),
+        content: Text('${r.account?.name ?? 'La cuenta'} no podrá volver a entrar y sus publicaciones se ocultarán. No se puede deshacer.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Volver')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Eliminar', style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+  }
+  await _run(
+    context,
+    () => ref.read(moderationRepositoryProvider).resolveReport(r.id, choice.action, note: choice.note, days: choice.days),
+    () => ref.invalidate(moderationReportsProvider),
+    switch (choice.action) {
+      ReportAction.warn => 'Advertencia enviada',
+      ReportAction.suspend => 'Cuenta sancionada ${choice.days} día(s)',
+      ReportAction.deleteAccount => 'Cuenta eliminada',
+      ReportAction.hideListing => 'Publicación ocultada',
+      _ => 'Reporte atendido',
+    },
+  );
+}
+
+class _Decision {
+  const _Decision(this.action, this.note, [this.days]);
+  final ReportAction action;
+  final String note;
+  final int? days;
+}
+
+/// Medidas posibles para un reporte: advertir, sancionar N días, eliminar la cuenta u ocultar la publicación.
+class _ActionSheet extends StatefulWidget {
+  const _ActionSheet({required this.report});
+  final ReportItem report;
+
+  @override
+  State<_ActionSheet> createState() => _ActionSheetState();
+}
+
+class _ActionSheetState extends State<_ActionSheet> {
+  static const _days = [1, 3, 7, 15, 30];
+  final _note = TextEditingController();
+  ReportAction? _action;
+  int _daysPicked = 3;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.report;
+    final acc = r.account;
+    final options = <(ReportAction, IconData, String, String)>[
+      if (!r.isUserReport && r.listingStatus == 'publicada')
+        (ReportAction.hideListing, Icons.visibility_off_outlined, 'Ocultar publicación', 'Solo la publicación; la cuenta sigue activa.'),
+      if (acc != null && !acc.deleted) ...[
+        (ReportAction.warn, Icons.report_gmailerrorred_outlined, 'Advertencia', 'Solo un aviso. Queda en su historial.'),
+        (ReportAction.suspend, Icons.timer_outlined, 'Sancionar cuenta', 'Solo lectura y publicaciones ocultas por unos días.'),
+        (ReportAction.deleteAccount, Icons.person_off_outlined, 'Eliminar cuenta', 'Baja definitiva.'),
+      ],
+    ];
+    final needsNote = _action != null && _action != ReportAction.hideListing;
+    final ready = _action != null && (!needsNote || _note.text.trim().length >= 5);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Medidas', style: AppText.h2),
+            if (acc != null)
+              Text('${acc.name} · ${acc.warnings} advertencia(s) previas', style: AppText.muted.copyWith(fontSize: 12.5)),
+            const SizedBox(height: 12),
+            for (final o in options)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() => _action = o.$1),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _action == o.$1
+                            ? (o.$1 == ReportAction.deleteAccount ? AppColors.danger : AppColors.forest)
+                            : AppColors.line,
+                        width: 1.4,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(o.$2, color: o.$1 == ReportAction.deleteAccount ? AppColors.danger : AppColors.leaf),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(o.$3, style: AppText.bodyStrong),
+                              Text(o.$4, style: AppText.muted.copyWith(fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (_action == ReportAction.suspend) ...[
+              const SizedBox(height: 4),
+              Text('Duración', style: AppText.bodyStrong),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final d in _days)
+                    ChoiceChip(
+                      label: Text(d == 1 ? '1 día' : '$d días'),
+                      selected: _daysPicked == d,
+                      onSelected: (_) => setState(() => _daysPicked = d),
+                    ),
+                ],
+              ),
+            ],
+            if (_action != null) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _note,
+                maxLength: 500,
+                maxLines: 3,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: needsNote ? 'Motivo (se le envía a la cuenta)' : 'Nota para el vendedor (opcional)',
+                ),
+              ),
+              Text('A quien reportó le avisamos de la medida tomada.', style: AppText.muted.copyWith(fontSize: 12)),
+            ],
+            const SizedBox(height: 12),
+            AgroButton(
+              label: 'Aplicar',
+              tone: ButtonTone.lime,
+              onTap: ready
+                  ? () => Navigator.pop(
+                        context,
+                        _Decision(_action!, _note.text.trim(), _action == ReportAction.suspend ? _daysPicked : null),
+                      )
+                  : null,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

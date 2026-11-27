@@ -47,6 +47,7 @@ class ReportItem {
     this.description,
     this.userId,
     this.userName,
+    this.account,
   });
 
   final String id;
@@ -61,13 +62,28 @@ class ReportItem {
   final String listingStatus;
   final String seller;
 
+  /// Cuenta sobre la que caería una advertencia, sanción o eliminación (reportada o dueña de la publicación).
+  final ReportedAccount? account;
+
   String get reasonLabel => reportReasons[reason] ?? reason;
+}
+
+class ReportedAccount {
+  const ReportedAccount({required this.id, required this.name, this.warnings = 0, this.suspendedUntil, this.deleted = false});
+  final String id;
+  final String name;
+  final int warnings;
+  final DateTime? suspendedUntil;
+  final bool deleted;
 }
 
 enum ReportAction {
   dismiss('descartar'),
   resolve('resolve'),
-  hideListing('ocultar_publicacion');
+  hideListing('ocultar_publicacion'),
+  warn('advertir'),
+  suspend('sancionar'),
+  deleteAccount('eliminar_cuenta');
 
   const ReportAction(this.wire);
   final String wire;
@@ -87,7 +103,8 @@ abstract interface class ModerationRepository {
   Future<void> deleteListing(String listingId, String reason);
 
   Future<List<ReportItem>> reports();
-  Future<void> resolveReport(String reportId, ReportAction action, {String? note});
+  /// [days] solo para [ReportAction.suspend] (1, 3, 7, 15 o 30).
+  Future<void> resolveReport(String reportId, ReportAction action, {String? note, int? days});
 }
 
 final moderationRepositoryProvider = Provider<ModerationRepository>(
@@ -171,7 +188,17 @@ class ApiModerationRepository implements ModerationRepository {
       final json = raw as Map<String, dynamic>;
       final listing = json['listing'] as Map<String, dynamic>?;
       final user = json['user'] as Map<String, dynamic>?;
+      final acc = json['account'] as Map<String, dynamic>?;
       return ReportItem(
+        account: acc == null
+            ? null
+            : ReportedAccount(
+                id: '${acc['id']}',
+                name: acc['name'] as String? ?? '',
+                warnings: int.tryParse('${acc['warnings']}') ?? 0,
+                suspendedUntil: DateTime.tryParse('${acc['suspended_until']}')?.toLocal(),
+                deleted: acc['deleted'] == true,
+              ),
         userId: user == null ? null : '${user['id']}',
         userName: user?['name'] as String?,
         id: '${json['id']}',
@@ -187,10 +214,11 @@ class ApiModerationRepository implements ModerationRepository {
   }
 
   @override
-  Future<void> resolveReport(String reportId, ReportAction action, {String? note}) async {
+  Future<void> resolveReport(String reportId, ReportAction action, {String? note, int? days}) async {
     await _client.post('/moderation/reports/$reportId/resolve', body: {
       'action': action.wire,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      if (days != null) 'days': days,
     });
   }
 }

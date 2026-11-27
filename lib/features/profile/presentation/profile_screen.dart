@@ -100,7 +100,15 @@ class ProfileScreen extends ConsumerWidget {
                           _Stat(value: n(stats?.listings), label: 'Publicaciones'),
                           _Stat(value: n(stats?.sales), label: 'Ventas'),
                           _Stat(value: n(stats?.purchases), label: 'Compras'),
-                          _Stat(value: stats?.rating == null ? '–' : stats!.rating!.toStringAsFixed(1), label: 'Reputación'),
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: user == null ? null : () => context.push('/sellers/${user.id}'),
+                              child: Row(children: [
+                                _Stat(value: stats?.rating == null ? '–' : stats!.rating!.toStringAsFixed(1), label: 'Reputación ›'),
+                              ]),
+                            ),
+                          ),
                         ],
                       );
                     }),
