@@ -15,6 +15,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/utils/document_picker.dart';
+import '../data/local_drafts.dart';
 import '../../../shared/widgets/category_glyphs.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../../shared/widgets/product_art.dart';
@@ -33,7 +34,7 @@ class CreateListingScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
-  final _pages = PageController();
+  late final PageController _pages;
   int _step = 0;
   bool _publishing = false;
 
@@ -47,9 +48,55 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    // Al continuar un borrador guardado se abre en el paso donde se quedó.
+    _step = ref.read(listingDraftProvider.notifier).resumeStep.clamp(0, _titles.length - 1);
+    _pages = PageController(initialPage: _step);
+  }
+
+  @override
   void dispose() {
     _pages.dispose();
     super.dispose();
+  }
+
+  /// Salir del asistente: si hay algo escrito, ofrece guardarlo en «Mis borradores» (7 días).
+  Future<void> _exit() async {
+    final ctrl = ref.read(listingDraftProvider.notifier);
+    final draft = ref.read(listingDraftProvider);
+    if (!draftHasContent(draft)) {
+      ctrl.reset();
+      if (mounted) context.pop();
+      return;
+    }
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('¿Guardar borrador?'),
+        content: const Text(
+          'Lo encuentras en Perfil › Mis borradores para terminarlo después. Se borra solo a los 7 días.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop('discard'), child: const Text('Descartar')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Seguir editando')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop('save'), child: const Text('Guardar')),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'save') {
+      try {
+        await ref.read(localDraftsRepositoryProvider).save(draft, id: ctrl.localId, step: _step);
+        ref.invalidate(localDraftsProvider);
+        if (mounted) showAgroSnack(context, 'Borrador guardado en Mis borradores', emoji: '💾');
+      } catch (_) {
+        if (mounted) showAgroSnack(context, 'No se pudo guardar el borrador', emoji: '⚠️');
+        return;
+      }
+    }
+    ctrl.reset();
+    if (mounted) context.pop();
   }
 
   void _go(int step) {
@@ -141,6 +188,12 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
         builder: (dialogContext) => const _PublishedDialog(),
       );
       if (!mounted) return;
+      final savedId = ref.read(listingDraftProvider.notifier).localId;
+      if (savedId != null) {
+        await ref.read(localDraftsRepositoryProvider).delete(savedId);
+        ref.invalidate(localDraftsProvider);
+      }
+      if (!mounted) return;
       ref.read(listingDraftProvider.notifier).reset();
       ref.invalidate(myListingsProvider);
       if (preview == true) {
@@ -165,7 +218,13 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     final (title, subtitle) = _titles[_step];
     final isLast = _step == _titles.length - 1;
 
-    return Scaffold(
+    return PopScope(
+      // El botón «atrás» del teléfono pasa por el mismo «¿Guardar borrador?».
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exit();
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -175,10 +234,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
                 children: [
                   CircleIconButton(
                     icon: Icons.close_rounded,
-                    onTap: () {
-                      showAgroSnack(context, 'Borrador guardado', emoji: '💾');
-                      context.pop();
-                    },
+                    onTap: _exit,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -281,6 +337,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -157,6 +157,7 @@ class ApiAuthRepository implements AuthRepository {
       emailVerified: json['email_verified'] == true,
       sellerVerified: json['seller_verified'] == true,
       canReviewDocuments: json['can_review_documents'] == true,
+      isOwner: json['is_owner'] == true,
       intent: intent,
       canModerate: json['can_moderate'] == true,
       twoFactorEnabled: json['two_factor_enabled'] == true,

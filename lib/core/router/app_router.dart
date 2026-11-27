@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/team/presentation/team_screens.dart';
 import '../../features/admin/presentation/compliance_rules_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
@@ -106,6 +107,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/compliance-rules', builder: (context, state) => const ComplianceRulesScreen()),
       GoRoute(path: '/saved-searches', builder: (context, state) => const SavedSearchesScreen()),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+      GoRoute(path: '/team/moderators', builder: (context, state) => const ModeratorsScreen()),
+      GoRoute(path: '/team/join', builder: (context, state) => const ModeratorInviteScreen()),
       GoRoute(path: '/profile/edit', builder: (context, state) => const EditProfileScreen()),
       GoRoute(path: '/verification', builder: (context, state) => const VerificationScreen()),
       GoRoute(path: '/security', builder: (context, state) => const SecurityScreen()),

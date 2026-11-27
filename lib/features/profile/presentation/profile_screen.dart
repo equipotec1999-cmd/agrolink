@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../listings/presentation/my_drafts_section.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
@@ -160,6 +161,8 @@ class ProfileScreen extends ConsumerWidget {
                 );
               }),
             ),
+            const SizedBox(height: 24),
+            const MyDraftsSection(),
             const SizedBox(height: 24),
             SectionHeader(title: 'Mis publicaciones', action: 'Nueva', onAction: () => context.push('/create')),
             const SizedBox(height: 12),

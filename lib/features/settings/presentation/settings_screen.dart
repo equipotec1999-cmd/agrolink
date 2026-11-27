@@ -151,11 +151,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (user?.canModerate ?? false) ...[
               const Text('Moderación', style: AppText.h3),
               const SizedBox(height: 10),
+              if (user?.isOwner ?? false)
+                _Tile(
+                  icon: Icons.groups_2_outlined,
+                  label: 'Moderadores',
+                  detail: 'Ver, agregar y quitar al equipo de moderación',
+                  onTap: () => context.push('/team/moderators'),
+                ),
               _Tile(
                 icon: Icons.mark_email_read_outlined,
                 label: 'Probar envío de correo',
                 detail: 'Te manda un correo de prueba y, si falla, dice por qué',
                 onTap: _mailTest,
+              ),
+              const SizedBox(height: 18),
+            ],
+            if (!(user?.canModerate ?? false)) ...[
+              const Text('Equipo', style: AppText.h3),
+              const SizedBox(height: 10),
+              _Tile(
+                icon: Icons.shield_outlined,
+                label: 'Unirme a moderación',
+                detail: 'Genera un código para que te agreguen como moderador',
+                onTap: () => context.push('/team/join'),
               ),
               const SizedBox(height: 18),
             ],

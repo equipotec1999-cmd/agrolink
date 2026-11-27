@@ -109,6 +109,7 @@ class ApiAccountRepository implements AccountRepository {
       emailVerified: json['email_verified'] == true,
       sellerVerified: json['seller_verified'] == true,
       canReviewDocuments: json['can_review_documents'] == true,
+      isOwner: json['is_owner'] == true,
       intent: UserIntent.both,
       canModerate: json['can_moderate'] == true,
       twoFactorEnabled: json['two_factor_enabled'] == true,

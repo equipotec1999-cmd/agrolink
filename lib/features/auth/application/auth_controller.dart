@@ -20,6 +20,7 @@ class AppUser {
     this.emailVerified = false,
     this.sellerVerified = false,
     this.canReviewDocuments = false,
+    this.isOwner = false,
     this.bio,
     this.state,
     this.municipality,
@@ -47,6 +48,9 @@ class AppUser {
   /// Vendedor verificado (insignia) y permiso de revisar solicitudes de verificación.
   final bool sellerVerified;
   final bool canReviewDocuments;
+
+  /// Cuenta dueña de AgroLink: administra el equipo de moderación.
+  final bool isOwner;
   final UserIntent intent;
 
   /// El backend le dio permiso de moderar: se muestra la sección de moderación.

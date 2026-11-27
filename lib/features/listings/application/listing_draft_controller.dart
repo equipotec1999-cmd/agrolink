@@ -36,7 +36,23 @@ class ListingDraftController extends Notifier<ListingDraft> {
   void removeDocument(int index) =>
       state = state.copyWith(documents: [...state.documents]..removeAt(index));
 
-  void reset() => state = const ListingDraft();
+  /// Borrador guardado en el teléfono que se está editando (null = uno nuevo).
+  String? localId;
+
+  /// Paso del asistente en el que se quedó el borrador abierto.
+  int resumeStep = 0;
+
+  void load(ListingDraft draft, {required String id, int step = 0}) {
+    localId = id;
+    resumeStep = step;
+    state = draft;
+  }
+
+  void reset() {
+    localId = null;
+    resumeStep = 0;
+    state = const ListingDraft();
+  }
 }
 
 final listingDraftProvider = NotifierProvider<ListingDraftController, ListingDraft>(
