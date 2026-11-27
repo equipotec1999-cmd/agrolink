@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/location/current_place.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
@@ -223,6 +224,12 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(notificationsProvider).unread;
+    final place = ref.watch(currentPlaceProvider);
+    // Si se acaba de dar permiso, el feed recalcula las distancias con la ubicación nueva.
+    ref.listen<PlaceStatus>(currentPlaceProvider.select((p) => p.status), (prev, next) {
+      final wasMissing = prev != null && prev != PlaceStatus.ready && prev != PlaceStatus.loading;
+      if (next == PlaceStatus.ready && wasMissing) ref.invalidate(feedProvider);
+    });
     return Row(
       children: [
         const AgroLinkMark(size: 44),
@@ -233,13 +240,32 @@ class _Header extends ConsumerWidget {
             children: [
               Text('Hola, $name', style: AppText.title, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
-              const Row(
-                children: [
-                  Icon(Icons.near_me_rounded, size: 13, color: AppColors.forest),
-                  SizedBox(width: 4),
-                  Text('Tizimín, Yucatán', style: AppText.muted),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.muted),
-                ],
+              // Ubicación real del teléfono; si falta permiso, tocar la pide.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: place.status == PlaceStatus.ready || place.status == PlaceStatus.loading
+                    ? null
+                    : () => ref.read(currentPlaceProvider.notifier).request(),
+                child: Row(
+                  children: [
+                    Icon(
+                      place.status == PlaceStatus.ready ? Icons.near_me_rounded : Icons.location_disabled_rounded,
+                      size: 13,
+                      color: place.status == PlaceStatus.ready ? AppColors.forest : AppColors.honey,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        place.text,
+                        style: place.status == PlaceStatus.ready || place.status == PlaceStatus.loading
+                            ? AppText.muted
+                            : AppText.muted.copyWith(color: AppColors.honey, fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
