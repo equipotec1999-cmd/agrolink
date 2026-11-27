@@ -101,4 +101,36 @@ void main() {
     expect(s.isVerified, isTrue);
     expect(s.congratsPending, isTrue);
   });
+
+  test('lee fotos y vencimiento del borrador', () {
+    final draft = MyListing.fromJson({
+      'id': 2,
+      'title': 'x',
+      'status': 'borrador',
+      'media': [
+        {'id': 5, 'url': 'https://x/a.jpg'},
+        {'id': 6, 'url': 'https://x/b.jpg'},
+      ],
+      'draft_expires_at': DateTime.now().add(const Duration(days: 3, hours: 1)).toUtc().toIso8601String(),
+    });
+    expect(draft.photos.map((p) => p.id), ['5', '6']);
+    expect(draft.coverUrl, 'https://x/a.jpg');
+    expect(draft.draftDaysLeft, 4);
+    expect(_item('publicada').draftDaysLeft, isNull);
+  });
+
+  test('reordenar manda los ids como números', () async {
+    late http.Request seen;
+    final api = ApiClient(
+      tokenStorage: _Tokens(),
+      baseUrl: 'http://test/api',
+      client: MockClient((req) async {
+        seen = req;
+        return _json({'data': []});
+      }),
+    );
+    await ApiMyListingsRepository(api).reorderPhotos('9', ['6', '5']);
+    expect(seen.url.path, '/api/listings/9/media/order');
+    expect(jsonDecode(seen.body), {'ids': [6, 5]});
+  });
 }

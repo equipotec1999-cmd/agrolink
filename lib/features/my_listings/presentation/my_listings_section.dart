@@ -193,6 +193,23 @@ class _MyListingCard extends ConsumerWidget {
               onTap: () => _run(context, ref, () => repo.resubmit(item.id), 'Enviada a revisión'),
             ),
           ],
+          if (item.draftDaysLeft != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.timer_outlined, size: 16, color: AppColors.honey),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    item.draftDaysLeft! <= 0
+                        ? 'Este borrador se borra hoy. Publícalo para conservarlo.'
+                        : 'Borrador: se borra solo en ${item.draftDaysLeft} día${item.draftDaysLeft == 1 ? '' : 's'} si no lo publicas.',
+                    style: AppText.muted.copyWith(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (item.canReactivate) ...[
             const SizedBox(height: 10),
             AgroButton(

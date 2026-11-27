@@ -29,6 +29,15 @@ class MyListingDoc {
       );
 }
 
+/// Foto de una publicación propia (la primera es la portada).
+class MyListingPhoto {
+  const MyListingPhoto({required this.id, required this.url});
+  final String id;
+  final String url;
+
+  factory MyListingPhoto.fromJson(Map<String, dynamic> j) => MyListingPhoto(id: '${j['id']}', url: j['url'] as String? ?? '');
+}
+
 /// Una publicación propia, con lo necesario para gestionarla (estado, motivo de moderación…).
 class MyListing {
   const MyListing({
@@ -43,6 +52,8 @@ class MyListing {
     this.moderationNote,
     this.coverUrl,
     this.documents = const [],
+    this.photos = const [],
+    this.draftExpiresAt,
   });
 
   final String id;
@@ -58,6 +69,18 @@ class MyListing {
   final String? moderationNote;
   final String? coverUrl;
   final List<MyListingDoc> documents;
+  final List<MyListingPhoto> photos;
+
+  /// Solo borradores: cuándo se borra solo (7 días después de creado).
+  final DateTime? draftExpiresAt;
+
+  /// Días que le quedan al borrador (mínimo 0).
+  int? get draftDaysLeft {
+    final at = draftExpiresAt;
+    if (at == null) return null;
+    final h = at.difference(DateTime.now()).inHours;
+    return h <= 0 ? 0 : (h / 24).ceil();
+  }
 
   /// Visible para los compradores. Cualquier otro estado se abre como vista previa.
   bool get isPublic => status == 'publicada';
@@ -98,6 +121,8 @@ class MyListing {
       documents: (json['documents'] as List<dynamic>? ?? const [])
           .map((d) => MyListingDoc.fromJson(d as Map<String, dynamic>))
           .toList(),
+      photos: media.map((m) => MyListingPhoto.fromJson(m as Map<String, dynamic>)).toList(),
+      draftExpiresAt: DateTime.tryParse(json['draft_expires_at'] as String? ?? '')?.toLocal(),
     );
   }
 }
@@ -112,6 +137,11 @@ abstract interface class MyListingsRepository {
   Future<bool> update(String id, {String? title, String? description, double? price, double? quantity, bool? negotiable});
   Future<MyListingDoc> uploadDocument(String id, DraftDocument doc);
   Future<void> deleteDocument(String id, String docId);
+
+  /// Sube una foto. [sentToReview] = la publicación estaba visible y pasó a revisión.
+  Future<({MyListingPhoto photo, bool sentToReview})> uploadPhoto(String id, String path);
+  Future<void> deletePhoto(String id, String photoId);
+  Future<void> reorderPhotos(String id, List<String> photoIds);
 }
 
 final myListingsRepositoryProvider = Provider<MyListingsRepository>(
@@ -169,4 +199,20 @@ class ApiMyListingsRepository implements MyListingsRepository {
 
   @override
   Future<void> deleteDocument(String id, String docId) async => _client.delete('/listings/$id/documents/$docId');
+
+  @override
+  Future<({MyListingPhoto photo, bool sentToReview})> uploadPhoto(String id, String path) async {
+    final r = await _client.postMultipart('/listings/$id/media', fieldName: 'foto', filePath: path) as Map<String, dynamic>;
+    return (
+      photo: MyListingPhoto.fromJson(r['data'] as Map<String, dynamic>),
+      sentToReview: r['sent_to_review'] == true,
+    );
+  }
+
+  @override
+  Future<void> deletePhoto(String id, String photoId) async => _client.delete('/listings/$id/media/$photoId');
+
+  @override
+  Future<void> reorderPhotos(String id, List<String> photoIds) async =>
+      _client.post('/listings/$id/media/order', body: {'ids': photoIds.map(int.parse).toList()});
 }
