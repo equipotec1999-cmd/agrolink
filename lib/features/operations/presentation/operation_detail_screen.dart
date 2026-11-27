@@ -48,6 +48,7 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
 
   /// Qué sigue, en una línea.
   String _hint(Operation o) {
+    if (o.frozen) return '';
     final buyer = o.role == OperationRole.buyer;
     return switch (o.status) {
       OperationStatus.offerAccepted =>
@@ -153,6 +154,50 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
     }
   }
 
+  /// Abrir una disputa: motivo + qué pasó. La operación se congela hasta que decida moderación.
+  Future<void> _openDispute(Operation o) async {
+    final result = await showModalBottomSheet<(String, String)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _DisputeSheet(operation: o),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(operationsRepositoryProvider).openDispute(o.id, result.$1, result.$2);
+      _refresh(o.id);
+      if (mounted) showAgroSnack(context, 'Disputa abierta. Moderación la revisará.', emoji: '🚩');
+    } catch (e) {
+      if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// La otra parte da su versión.
+  Future<void> _replyDispute(Operation o) async {
+    final text = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => const _DisputeReplySheet(),
+    );
+    if (text == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(operationsRepositoryProvider).replyDispute(o.id, text);
+      _refresh(o.id);
+      if (mounted) showAgroSnack(context, 'Enviamos tu versión a moderación');
+    } catch (e) {
+      if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _rate(Operation o) async {
     final done = await showModalBottomSheet<bool>(
       context: context,
@@ -244,6 +289,10 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        if (o.dispute != null) ...[
+          _DisputeCard(dispute: o.dispute!, busy: _busy, onReply: () => _replyDispute(o)),
+          const SizedBox(height: 12),
+        ],
         if (o.deliveryPin != null) ...[
           _PinCard(pin: o.deliveryPin!, locked: o.pinLocked, busy: _busy, onRegenerate: () => _newPin(o)),
           const SizedBox(height: 12),
@@ -307,6 +356,14 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
             child: TextButton(
               onPressed: _busy ? null : () => _go(o, cancel),
               child: Text(_label(o, cancel), style: AppText.bodyText.copyWith(color: AppColors.danger)),
+            ),
+          ),
+        if (o.canDispute)
+          Center(
+            child: TextButton.icon(
+              onPressed: _busy ? null : () => _openDispute(o),
+              icon: const CategoryGlyph(value: 'flag', size: 16, color: AppColors.honey),
+              label: Text('Tengo un problema con esta operación', style: AppText.bodyText.copyWith(color: AppColors.honey)),
             ),
           ),
         const SizedBox(height: 16),
@@ -533,6 +590,199 @@ class _CancelSheetState extends State<_CancelSheet> {
               const SizedBox(height: 6),
               Center(
                 child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver')),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Estado de la disputa: qué se reclamó, la respuesta y la decisión de moderación.
+class _DisputeCard extends StatelessWidget {
+  const _DisputeCard({required this.dispute, required this.busy, required this.onReply});
+  final Dispute dispute;
+  final bool busy;
+  final VoidCallback onReply;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = dispute;
+    final color = d.open ? AppColors.honey : AppColors.leaf;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CategoryGlyph(value: d.open ? 'flag' : 'shield', size: 20, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(d.open ? 'Disputa abierta' : 'Disputa resuelta', style: AppText.title.copyWith(color: color)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(d.reasonLabel, style: AppText.bodyStrong),
+          const SizedBox(height: 4),
+          Text('${d.openedByMe ? 'Tú' : 'La otra parte'}: ${d.description}', style: AppText.bodyText),
+          if (d.response != null) ...[
+            const SizedBox(height: 8),
+            Text('${d.openedByMe ? 'La otra parte' : 'Tú'}: ${d.response}', style: AppText.bodyText),
+          ],
+          const SizedBox(height: 10),
+          if (d.open) ...[
+            Text(
+              d.response == null && d.openedByMe
+                  ? 'Esperando la versión de la otra parte. La operación está en pausa hasta que moderación decida.'
+                  : 'La operación está en pausa hasta que moderación decida. Te avisaremos.',
+              style: AppText.muted.copyWith(fontSize: 12),
+            ),
+            if (d.canReply) ...[
+              const SizedBox(height: 10),
+              AgroButton(label: 'Dar mi versión', icon: Icons.edit_note_rounded, tone: ButtonTone.lime, loading: busy, onTap: busy ? null : onReply),
+            ],
+          ] else ...[
+            Text(d.decisionLabel, style: AppText.bodyStrong),
+            if ((d.resolutionNote ?? '').isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text('Nota de moderación: ${d.resolutionNote}', style: AppText.bodyText),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Hoja para abrir la disputa: motivo y descripción (mínimo 15 caracteres).
+class _DisputeSheet extends StatefulWidget {
+  const _DisputeSheet({required this.operation});
+  final Operation operation;
+
+  @override
+  State<_DisputeSheet> createState() => _DisputeSheetState();
+}
+
+class _DisputeSheetState extends State<_DisputeSheet> {
+  final _text = TextEditingController();
+  String? _reason;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => _reason != null && _text.text.trim().length >= 15;
+
+  @override
+  Widget build(BuildContext context) {
+    final buyer = widget.operation.role == OperationRole.buyer;
+    // Cada lado ve primero los motivos que le tocan.
+    final reasons = disputeReasons.entries
+        .where((e) => buyer ? e.key != 'pago_no_recibido' : !{'no_llego', 'producto_distinto', 'cantidad_incompleta', 'producto_danado'}.contains(e.key))
+        .toList();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Abrir una disputa', style: AppText.h2),
+            const SizedBox(height: 6),
+            Text(
+              'Úsala si no se pusieron de acuerdo con ${widget.operation.counterpart}. La operación queda en pausa, '
+              'la otra parte da su versión y moderación revisa el chat para decidir. Solo se puede abrir una vez.',
+              style: AppText.muted,
+            ),
+            const SizedBox(height: 14),
+            Text('¿Qué pasó?', style: AppText.bodyStrong),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final r in reasons)
+                  ChoiceChip(
+                    label: Text(r.value),
+                    selected: _reason == r.key,
+                    onSelected: (on) => setState(() => _reason = on ? r.key : null),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _text,
+              maxLength: 1500,
+              minLines: 3,
+              maxLines: 6,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: 'Cuenta con detalle: fechas, cómo se pagó, qué llegó y qué no…',
+              ),
+            ),
+            const SizedBox(height: 8),
+            AgroButton(
+              label: 'Abrir disputa',
+              icon: Icons.flag_outlined,
+              onTap: _ready ? () => Navigator.pop(context, (_reason!, _text.text.trim())) : null,
+            ),
+            const SizedBox(height: 6),
+            Center(child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver'))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DisputeReplySheet extends StatefulWidget {
+  const _DisputeReplySheet();
+
+  @override
+  State<_DisputeReplySheet> createState() => _DisputeReplySheetState();
+}
+
+class _DisputeReplySheetState extends State<_DisputeReplySheet> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tu versión', style: AppText.h2),
+              const SizedBox(height: 6),
+              Text('Moderación leerá las dos versiones y el chat. Solo puedes responder una vez.', style: AppText.muted),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _text,
+                maxLength: 1500,
+                minLines: 3,
+                maxLines: 6,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(hintText: 'Qué pasó desde tu lado…'),
+              ),
+              const SizedBox(height: 8),
+              AgroButton(
+                label: 'Enviar mi versión',
+                onTap: _text.text.trim().length >= 10 ? () => Navigator.pop(context, _text.text.trim()) : null,
               ),
             ],
           ),

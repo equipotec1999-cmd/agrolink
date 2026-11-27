@@ -23,6 +23,9 @@ abstract interface class ChatRepository {
 
   Future<ChatMessage> send(String conversationId, String text);
 
+  /// Comparte una ubicación real (solo la ven los dos del chat).
+  Future<ChatMessage> sendLocation(String conversationId, {required double lat, required double lng, String? label});
+
   /// Envía una oferta (o contraoferta si hay una abierta de la otra persona).
   /// `amount` es el precio por unidad.
   Future<ChatMessage> sendOffer(String conversationId, {required double amount, required double quantity});
@@ -100,14 +103,27 @@ class ApiChatRepository implements ChatRepository {
     return _message(response['data'] as Map<String, dynamic>);
   }
 
+  @override
+  Future<ChatMessage> sendLocation(String conversationId, {required double lat, required double lng, String? label}) async {
+    final response = await _client.post(
+      '/conversations/$conversationId/location',
+      body: {'lat': lat, 'lng': lng, if (label != null && label.trim().isNotEmpty) 'label': label.trim()},
+    ) as Map<String, dynamic>;
+    return _message(response['data'] as Map<String, dynamic>);
+  }
+
   ChatMessage _message(Map<String, dynamic> json) {
     final offer = json['offer'] as Map<String, dynamic>?;
+    final loc = json['location'] as Map<String, dynamic>?;
+    final lat = double.tryParse('${loc?['lat'] ?? ''}');
+    final lng = double.tryParse('${loc?['lng'] ?? ''}');
     return ChatMessage(
       id: '${json['id']}',
       mine: '${json['sender_id']}' == '${myId()}',
       at: DateTime.tryParse('${json['created_at']}')?.toLocal() ?? DateTime.now(),
       text: json['body'] as String? ?? '',
       offer: offer == null ? null : _offer(offer),
+      location: (lat != null && lng != null) ? ChatLocation(lat: lat, lng: lng, label: loc?['label'] as String?) : null,
     );
   }
 
@@ -147,7 +163,13 @@ class ApiChatRepository implements ChatRepository {
       counterpart: other['name'] as String? ?? '',
       counterpartId: other['id'] == null ? null : '${other['id']}',
       unread: int.tryParse('${json['unread_count']}') ?? 0,
-      lastText: last == null ? null : (last['has_offer'] == true ? 'Oferta' : last['body'] as String?),
+      lastText: last == null
+          ? null
+          : last['has_offer'] == true
+              ? 'Oferta'
+              : last['has_location'] == true
+                  ? 'Ubicación compartida'
+                  : last['body'] as String?,
       lastMine: last != null && '${last['sender_id']}' == '${myId()}',
       lastAt: DateTime.tryParse('${last?['created_at'] ?? json['last_message_at'] ?? ''}')?.toLocal(),
     );

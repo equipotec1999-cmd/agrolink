@@ -118,6 +118,8 @@ class ApiAccountRepository implements AccountRepository {
       state: profile['state'] as String?,
       municipality: profile['municipality'] as String?,
       avatarUrl: profile['avatar_url'] as String?,
+      mustAcceptTerms: json['must_accept_terms'] == true,
+      termsCurrentVersion: json['terms_current_version'] as String?,
     );
   }
 }

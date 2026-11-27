@@ -24,6 +24,8 @@ class AppUser {
     this.state,
     this.municipality,
     this.avatarUrl,
+    this.mustAcceptTerms = false,
+    this.termsCurrentVersion,
   });
   final int id;
   final String name;
@@ -35,6 +37,10 @@ class AppUser {
   final String? state;
   final String? municipality;
   final String? avatarUrl;
+
+  /// La versión vigente del aviso de privacidad / términos no está aceptada por esta cuenta.
+  final bool mustAcceptTerms;
+  final String? termsCurrentVersion;
 
   String get fullName => [name, lastname].where((p) => p != null && p.trim().isNotEmpty).join(' ');
 

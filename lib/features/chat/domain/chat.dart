@@ -53,7 +53,24 @@ class Offer {
       );
 }
 
-/// Mensaje de una conversación: texto, u oferta (entonces `offer` no es null).
+/// Ubicación real que alguien compartió en el chat para acordar la entrega.
+class ChatLocation {
+  const ChatLocation({required this.lat, required this.lng, this.label});
+
+  final double lat;
+  final double lng;
+  final String? label;
+
+  /// Abre Google Maps (app o navegador) en ese punto.
+  Uri get mapsUri => Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
+
+  /// Indicaciones para llegar desde donde está quien la abre.
+  Uri get directionsUri => Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
+
+  String get coords => '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
+}
+
+/// Mensaje de una conversación: texto, oferta (`offer`) o ubicación (`location`).
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -61,6 +78,7 @@ class ChatMessage {
     required this.at,
     this.text = '',
     this.offer,
+    this.location,
     this.pending = false,
     this.failed = false,
   });
@@ -72,6 +90,7 @@ class ChatMessage {
   final DateTime at;
   final String text;
   final Offer? offer;
+  final ChatLocation? location;
 
   /// Enviado en la UI pero sin respuesta del servidor todavía.
   final bool pending;
@@ -87,6 +106,7 @@ class ChatMessage {
         at: at,
         text: text,
         offer: offer ?? this.offer,
+        location: location,
         pending: pending ?? this.pending,
         failed: failed ?? this.failed,
       );

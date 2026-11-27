@@ -11,7 +11,7 @@ class DeviceLocation {
   /// Intenta obtener la posición actual. Pide permiso si aún no se ha
   /// concedido; si se niega, se deniega para siempre, o el servicio de
   /// ubicación del teléfono está apagado, regresa null en vez de lanzar.
-  static Future<Position?> current() async {
+  static Future<Position?> current({bool precise = false}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
 
@@ -25,7 +25,10 @@ class DeviceLocation {
       }
 
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+        locationSettings: LocationSettings(
+          accuracy: precise ? LocationAccuracy.high : LocationAccuracy.medium,
+          timeLimit: precise ? const Duration(seconds: 20) : null,
+        ),
       );
     } catch (_) {
       return null;

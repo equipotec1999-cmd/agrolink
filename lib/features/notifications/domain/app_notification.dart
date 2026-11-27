@@ -31,6 +31,8 @@ class AppNotification {
         'account_warning' => 'warning',
         'account_suspended' || 'account_deleted' => 'banned',
         'report_resolved' => 'shield',
+        'dispute_opened' || 'dispute_replied' => 'flag',
+        'dispute_resolved' => 'shield',
         'verification_approved' => 'done',
         'verification_rejected' => 'shield',
         _ => 'bell',
@@ -39,7 +41,7 @@ class AppNotification {
   /// A dónde lleva al tocarla (hoy todas las notificaciones son de una conversación).
   String? get route => type.startsWith('verification_')
       ? '/verification'
-      : (operationId != null && (type == 'operation_updated' || type == 'review_received')
+      : (operationId != null && (type == 'operation_updated' || type == 'review_received' || type.startsWith('dispute_'))
           ? '/operations/$operationId'
           : (conversationId == null ? null : '/chat/$conversationId'));
 

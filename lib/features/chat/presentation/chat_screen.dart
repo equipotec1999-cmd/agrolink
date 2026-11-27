@@ -13,6 +13,7 @@ import '../../moderation/data/moderation_repository.dart';
 import '../../moderation/presentation/report_sheet.dart';
 import '../application/chat_controller.dart';
 import '../domain/chat.dart';
+import 'location_sheet.dart';
 import 'offer_sheet.dart';
 import '../../../core/utils/poller.dart';
 
@@ -139,6 +140,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             controller: _input,
             onSend: _send,
             onOffer: () => showOfferSheet(context, c),
+            onLocation: () => showLocationSheet(context, c),
           ),
         ],
       ),
@@ -245,7 +247,9 @@ class _MessageItem extends StatelessWidget {
 
     final bubble = m.offer != null
         ? _OfferBubble(conversation: conversation, message: m)
-        : Opacity(
+        : m.location != null
+            ? LocationBubble(message: m)
+            : Opacity(
       opacity: m.pending ? 0.6 : 1,
       child: Container(
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
@@ -410,11 +414,12 @@ class _OfferBubbleState extends ConsumerState<_OfferBubble> {
 }
 
 class _Composer extends StatelessWidget {
-  const _Composer({required this.controller, required this.onSend, required this.onOffer});
+  const _Composer({required this.controller, required this.onSend, required this.onOffer, required this.onLocation});
 
   final TextEditingController controller;
   final VoidCallback onSend;
   final VoidCallback onOffer;
+  final VoidCallback onLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -441,6 +446,14 @@ class _Composer extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              CircleIconButton(
+                icon: Icons.place_outlined,
+                background: AppColors.cream,
+                color: AppColors.lime,
+                size: 50,
+                onTap: onLocation,
               ),
               const SizedBox(width: 8),
               Expanded(

@@ -132,7 +132,7 @@ class _Tile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text(n.body, style: AppText.muted, maxLines: n.type.startsWith('account_') ? 8 : 3, overflow: TextOverflow.ellipsis),
+                  Text(n.body, style: AppText.muted, maxLines: n.type.startsWith('account_') || n.type == 'dispute_resolved' ? 8 : 3, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 6),
                   Text(timeAgo(n.createdAt), style: AppText.muted.copyWith(fontSize: 11)),
                 ],

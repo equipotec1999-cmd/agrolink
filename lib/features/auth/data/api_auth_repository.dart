@@ -62,6 +62,7 @@ class ApiAuthRepository implements AuthRepository {
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         'password': password,
         'password_confirmation': password,
+        'accept_terms': true,
       },
     );
     // Confirmación apagada: el servidor ya entrega el token y la cuenta entra directo.
@@ -157,6 +158,8 @@ class ApiAuthRepository implements AuthRepository {
       state: profile['state'] as String?,
       municipality: profile['municipality'] as String?,
       avatarUrl: profile['avatar_url'] as String?,
+      mustAcceptTerms: json['must_accept_terms'] == true,
+      termsCurrentVersion: json['terms_current_version'] as String?,
     );
   }
 }

@@ -14,6 +14,12 @@ abstract interface class OperationsRepository {
   /// El comprador genera un PIN nuevo.
   Future<Operation> regeneratePin(String id);
 
+  /// Abre una disputa (motivo de [disputeReasons] + qué pasó).
+  Future<Operation> openDispute(String id, String reason, String description);
+
+  /// La otra parte da su versión.
+  Future<Operation> replyDispute(String id, String text);
+
   /// [scores] usa las claves del API (accuracy, fulfillment, communication, payment, reception).
   Future<void> review(String id, Map<String, int> scores, String? comment);
 }
@@ -64,12 +70,42 @@ class ApiOperationsRepository implements OperationsRepository {
   }
 
   @override
+  Future<Operation> openDispute(String id, String reason, String description) async {
+    final response = await _client.post('/operations/$id/dispute', body: {
+      'reason': reason,
+      'description': description,
+    }) as Map<String, dynamic>;
+    return _fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Operation> replyDispute(String id, String text) async {
+    final response = await _client.post('/operations/$id/dispute/reply', body: {'text': text}) as Map<String, dynamic>;
+    return _fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  @override
   Future<void> review(String id, Map<String, int> scores, String? comment) async {
     await _client.post('/operations/$id/review', body: {
       ...scores,
       if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
     });
   }
+
+  Dispute? _dispute(Map<String, dynamic>? d) => d == null
+      ? null
+      : Dispute(
+          id: '${d['id']}',
+          open: d['status'] == 'abierta',
+          reasonLabel: d['reason_label'] as String? ?? disputeReasons[d['reason']] ?? 'Problema con la operación',
+          description: d['description'] as String? ?? '',
+          response: d['response'] as String?,
+          openedByMe: d['opened_by_me'] == true,
+          canReply: d['can_reply'] == true,
+          decision: d['decision'] as String?,
+          resolutionNote: d['resolution_note'] as String?,
+          createdAt: DateTime.tryParse('${d['created_at']}')?.toLocal() ?? DateTime.now(),
+        );
 
   Operation _fromJson(Map<String, dynamic> json) {
     final listing = json['listing'] as Map<String, dynamic>;
@@ -97,6 +133,8 @@ class ApiOperationsRepository implements OperationsRepository {
       pinLocked: json['pin_locked'] == true,
       canCancel: json['can_cancel'] == true,
       cancelReason: json['cancel_reason'] as String?,
+      canDispute: json['can_dispute'] == true,
+      dispute: _dispute(json['dispute'] as Map<String, dynamic>?),
       events: ((json['events'] as List<dynamic>?) ?? const []).map((raw) {
         final e = raw as Map<String, dynamic>;
         return OperationEvent(

@@ -166,6 +166,22 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
+  /// Comparte una ubicación. No es optimista (hay que confirmar que llegó, porque
+  /// de eso depende la entrega). Devuelve el error para mostrar (null si salió bien).
+  Future<String?> sendLocation(String convId, double lat, double lng, {String? label}) async {
+    try {
+      final sent = await ref.read(chatRepositoryProvider).sendLocation(convId, lat: lat, lng: lng, label: label);
+      _update(convId, (c) {
+        final exists = c.messages.any((m) => m.id == sent.id);
+        final messages = [...c.messages, if (!exists) sent]..sort(_byServerOrder);
+        return c.copyWith(messages: messages, lastText: 'Ubicación compartida', lastMine: true, lastAt: sent.at);
+      });
+      return null;
+    } catch (e) {
+      return '$e';
+    }
+  }
+
   /// action: 'accept' | 'reject' | 'cancel'. Devuelve el error para mostrar (null si salió bien).
   Future<String?> respondOffer(String convId, String offerId, String action) async {
     try {

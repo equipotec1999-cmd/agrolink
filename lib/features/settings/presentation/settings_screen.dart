@@ -9,6 +9,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../legal/presentation/legal_screens.dart';
 import '../data/account_repository.dart';
 
 /// Configuración: datos de la cuenta, contraseña, avisos del teléfono y cierre de sesión.
@@ -116,6 +117,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: _notificationsOn == true ? null : _enableNotifications,
             ),
             _Tile(icon: Icons.notifications_none_rounded, label: 'Ver mis notificaciones', onTap: () => context.push('/notifications')),
+            const SizedBox(height: 18),
+            const Text('Privacidad y legal', style: AppText.h3),
+            const SizedBox(height: 10),
+            _Tile(icon: Icons.privacy_tip_outlined, label: 'Aviso de privacidad', onTap: () => context.push('/legal/privacidad')),
+            _Tile(icon: Icons.description_outlined, label: 'Términos y condiciones', onTap: () => context.push('/legal/terminos')),
+            _Tile(
+              icon: Icons.delete_outline_rounded,
+              label: 'Eliminar mi cuenta',
+              detail: 'Borra tus datos de contacto y oculta tus publicaciones',
+              danger: true,
+              onTap: () => showDeleteAccountSheet(context),
+            ),
             const SizedBox(height: 18),
             const Text('Acerca de', style: AppText.h3),
             const SizedBox(height: 10),

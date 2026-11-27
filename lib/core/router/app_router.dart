@@ -13,6 +13,7 @@ import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/inbox_screen.dart';
 import '../../features/favorites/presentation/favorites_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/legal/presentation/legal_screens.dart';
 import '../../features/listings/presentation/create_listing_screen.dart';
 import '../../features/listings/presentation/listing_detail_screen.dart';
 import '../../features/moderation/presentation/moderation_screen.dart';
@@ -133,6 +134,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sales', builder: (context, state) => const OperationsScreen(role: OperationRole.seller)),
       GoRoute(path: '/favorites', builder: (context, state) => const FavoritesScreen()),
       GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
+      GoRoute(
+        path: '/legal/:doc',
+        redirect: (context, state) =>
+            const {'privacidad', 'terminos'}.contains(state.pathParameters['doc']) ? null : '/legal/privacidad',
+        builder: (context, state) => LegalDocScreen(doc: state.pathParameters['doc']!),
+      ),
     ],
   );
 });

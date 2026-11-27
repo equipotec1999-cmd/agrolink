@@ -9,6 +9,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/validators.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/motion.dart';
+import '../../legal/presentation/legal_screens.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository.dart';
 
@@ -179,9 +180,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
-                        child: Text(
-                          'Acepto los términos de uso y el aviso de privacidad.',
-                          style: AppText.muted,
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 2,
+                          children: [
+                            Text('Soy mayor de 18 años y acepto los ', style: AppText.muted),
+                            LegalLink(label: 'términos de uso', doc: 'terminos'),
+                            Text(' y el ', style: AppText.muted),
+                            LegalLink(label: 'aviso de privacidad', doc: 'privacidad'),
+                            Text('.', style: AppText.muted),
+                          ],
                         ),
                       ),
                     ],
