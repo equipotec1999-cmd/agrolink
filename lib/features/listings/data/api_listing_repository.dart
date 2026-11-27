@@ -8,6 +8,7 @@ import '../../search/domain/search_filters.dart';
 import '../domain/listing.dart';
 import '../domain/listing_draft.dart';
 import 'listing_repository.dart';
+import '../domain/listing_rules.dart';
 
 /// Implementación real contra Laravel (Fase 4). El catálogo (con sus `backendId`)
 /// ya está resuelto en `main.dart` antes de construir esto, así que aquí solo se
@@ -142,7 +143,7 @@ class ApiListingRepository implements ListingRepository {
       'unit': draft.effectiveUnit,
       'sale_mode': draft.saleIsLot ? 'lot' : 'individual',
       'negotiable': draft.negotiable,
-      'attributes': draft.attributesForApi,
+      'attributes': attributesForApi(draft, type),
       'location': {
         'state': draft.state,
         'municipality': draft.municipality,

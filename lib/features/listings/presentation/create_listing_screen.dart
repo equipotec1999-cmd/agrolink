@@ -20,6 +20,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../catalog/domain/catalog.dart';
 import '../application/listing_draft_controller.dart';
 import '../domain/listing_draft.dart';
+import '../domain/listing_rules.dart';
 import '../data/listing_repository.dart';
 
 class CreateListingScreen extends ConsumerStatefulWidget {
@@ -432,6 +433,14 @@ class _BasicsStep extends ConsumerStatefulWidget {
 class _BasicsStepState extends ConsumerState<_BasicsStep> {
   bool _customUnit = false;
 
+  /// Unidad que queda sola al elegir la forma de venta (por kg → kg; colmenas → colmena…).
+  String _autoUnit(ProductType t, PriceType p) {
+    final implied = _impliedUnit(p);
+    if (implied != null) return implied;
+    final choices = unitChoices(t, p);
+    return choices.length == 1 ? choices.first : '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final draft = ref.watch(listingDraftProvider);
@@ -439,11 +448,27 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
     final catalog = ref.watch(catalogProvider);
     final type = draft.productTypeId == null ? null : catalog.type(draft.productTypeId!);
     final p = draft.priceType;
-    final presentation = type == null ? null : _presentationAttr(type);
-    final unitChoices = type == null ? const <String>[] : _unitChoices(type, presentation, p);
-    final unitIsChip = unitChoices.any((u) => _unitValue(u) == draft.unit.trim());
-    final showCustom = _customUnit || (draft.unit.trim().isNotEmpty && !unitIsChip);
-    final needsUnit = p == PriceType.perUnit || p == PriceType.quote;
+    final choices = type == null ? const <String>[] : unitChoices(type, p);
+    final unitIsChip = choices.contains(draft.unit.trim());
+    final allowsOther = type != null && !isAnimal(type) && type.categoryId != 'apicultura';
+    final showCustom = allowsOther && (_customUnit || (draft.unit.trim().isNotEmpty && !unitIsChip));
+    // Solo se pregunta la unidad si hay de dónde escoger.
+    final asksUnit = (p == PriceType.perUnit || p == PriceType.quote) && (choices.length > 1 || allowsOther);
+    final lotUnitChoices = type == null ? const <String>[] : lotUnits(type);
+    final weighs = weighsAnimals(draft, type);
+
+    // Unidad única o del lote ya conocida: se fija sin preguntar.
+    if (type != null && p != null) {
+      final auto = _autoUnit(type, p);
+      final fixUnit = auto.isNotEmpty && draft.unit.trim().isEmpty && !asksUnit;
+      final fixLot = draft.saleIsLot && lotUnitChoices.length == 1 && draft.lotUnit != lotUnitChoices.first;
+      if (fixUnit || fixLot) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => ctrl.edit((d) => d.copyWith(
+              unit: fixUnit ? auto : d.unit,
+              lotUnit: fixLot ? lotUnitChoices.first : d.lotUnit,
+            )));
+      }
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -464,7 +489,7 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
         const SizedBox(height: 10),
         AgroTextField(
           label: 'Descripción',
-          hint: 'Cuenta lo que un comprador querría saber',
+          hint: 'Lo que no cabe en la ficha: manejo, alimentación, entrega…',
           initialValue: draft.description,
           maxLines: 4,
           onChanged: (v) => ctrl.edit((d) => d.copyWith(description: v)),
@@ -483,18 +508,14 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
                 selected: p == option,
                 onTap: () {
                   setState(() => _customUnit = false);
-                  // Cambiar la forma de venta reinicia lo que depende de ella: unidad, lote y el
-                  // pedido mínimo (que no aplica a un lote cerrado).
+                  // Cambiar la forma de venta reinicia lo que depende de ella.
                   ctrl.edit((d) => d.copyWith(
                         priceType: option,
                         isLot: option == PriceType.perLot,
-                        unit: _impliedUnit(option) ?? '',
+                        unit: type == null ? '' : _autoUnit(type, option),
                         lotSize: option == PriceType.perLot ? d.lotSize : '',
                         lotUnit: option == PriceType.perLot ? d.lotUnit : '',
                         quantityInTons: option == PriceType.perKg ? d.quantityInTons : false,
-                        attributes: option == PriceType.perLot
-                            ? ({...d.attributes}..remove('pedido_minimo'))
-                            : d.attributes,
                       ));
                 },
               ),
@@ -503,36 +524,28 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
         if (p != null)
           Padding(
             padding: const EdgeInsets.only(top: 8, left: 2),
-            child: Text(_priceTypeHelp(p), style: AppText.muted.copyWith(fontSize: 12)),
+            child: Text(_priceTypeHelp(p, type), style: AppText.muted.copyWith(fontSize: 12)),
           ),
 
-        // Unidad: solo cuando la forma de venta no la fija (por unidad o cotización). Si el tipo tiene
-        // «Presentación» (frasco, caja, cubeta…), la unidad ES la presentación y no se pregunta otra vez.
-        if (needsUnit && type != null) ...[
+        if (asksUnit && type != null) ...[
           const SizedBox(height: 18),
-          Text(presentation != null && p == PriceType.perUnit ? '¿Qué presentación vendes? *' : '¿En qué unidad? *',
-              style: AppText.label),
+          const Text('¿En qué unidad lo vendes? *', style: AppText.label),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final u in unitChoices)
+              for (final u in choices)
                 AgroChip(
                   dense: true,
                   label: u,
-                  selected: !showCustom && draft.unit.trim() == _unitValue(u),
+                  selected: !showCustom && draft.unit.trim() == u,
                   onTap: () {
                     setState(() => _customUnit = false);
-                    ctrl.edit((d) => d.copyWith(
-                          unit: _unitValue(u),
-                          attributes: presentation != null && p == PriceType.perUnit
-                              ? {...d.attributes, presentation.key: u}
-                              : d.attributes,
-                        ));
+                    ctrl.edit((d) => d.copyWith(unit: u));
                   },
                 ),
-              if (presentation == null || p != PriceType.perUnit)
+              if (allowsOther)
                 AgroChip(
                   dense: true,
                   label: 'Otra',
@@ -548,7 +561,7 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
             const SizedBox(height: 10),
             AgroTextField(
               label: 'Unidad',
-              hint: 'Ej. bulto, manojo, docena',
+              hint: 'Ej. manojo, docena, rollo',
               icon: Icons.straighten_rounded,
               initialValue: unitIsChip ? '' : draft.unit,
               inputFormatters: [LengthLimitingTextInputFormatter(30)],
@@ -557,10 +570,11 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
           ],
         ],
 
-        // Lote: qué trae cada uno. Es lo que hace útil el «por lote» (y evita pedir kg sueltos aparte).
+        // Lote: qué trae cada uno (en animales solo cuántos).
         if (draft.saleIsLot && type != null) ...[
           const SizedBox(height: 18),
-          const Text('¿Qué trae cada lote? *', style: AppText.label),
+          Text(lotUnitChoices.length == 1 ? '¿Cuántos ${lotUnitChoices.first} trae cada lote? *' : '¿Qué trae cada lote? *',
+              style: AppText.label),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -578,19 +592,55 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final u in _lotUnits(type))
-                        AgroChip(
-                          dense: true,
-                          label: u,
-                          selected: draft.lotUnit == u,
-                          onTap: () => ctrl.edit((d) => d.copyWith(lotUnit: u)),
+                  child: lotUnitChoices.length == 1
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(lotUnitChoices.first, style: AppText.bodyStrong),
+                        )
+                      : Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final u in lotUnitChoices)
+                              AgroChip(
+                                dense: true,
+                                label: u,
+                                selected: draft.lotUnit == u,
+                                onTap: () => ctrl.edit((d) => d.copyWith(lotUnit: u)),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+
+        // Animales por kg: cabezas + peso promedio; los kilos se calculan solos.
+        if (weighs) ...[
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: AgroTextField(
+                  label: 'Animales *',
+                  icon: Icons.tag_rounded,
+                  initialValue: draft.headCount,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (v) => ctrl.edit((d) => d.copyWith(headCount: v)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AgroTextField(
+                  label: 'Peso promedio *',
+                  icon: Icons.monitor_weight_outlined,
+                  suffixText: 'kg',
+                  initialValue: draft.avgWeight,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (v) => ctrl.edit((d) => d.copyWith(avgWeight: v)),
                 ),
               ),
             ],
@@ -601,7 +651,7 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (p != PriceType.quote) ...[
+            if (p != PriceType.quote)
               Expanded(
                 child: AgroTextField(
                   label: '${_priceLabel(p, draft)} *',
@@ -612,21 +662,21 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
                   onChanged: (v) => ctrl.edit((d) => d.copyWith(price: v)),
                 ),
               ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: AgroTextField(
-                label: '${_quantityLabel(p, draft.effectiveUnit, inTons: draft.quantityInTons)} *',
-                icon: Icons.inventory_2_outlined,
-                initialValue: draft.quantity,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                onChanged: (v) => ctrl.edit((d) => d.copyWith(quantity: v)),
+            if (p != PriceType.quote && !weighs) const SizedBox(width: 12),
+            if (!weighs)
+              Expanded(
+                child: AgroTextField(
+                  label: '${_quantityLabel(p, draft.effectiveUnit, inTons: draft.quantityInTons)} *',
+                  icon: Icons.inventory_2_outlined,
+                  initialValue: draft.quantity,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (v) => ctrl.edit((d) => d.copyWith(quantity: v)),
+                ),
               ),
-            ),
           ],
         ),
-        // Por kg se puede capturar en toneladas: el precio sigue por kg y la app convierte ×1000.
-        if (p == PriceType.perKg) ...[
+        // Cosecha y miel por kg: se puede capturar en toneladas (la app convierte ×1000).
+        if (p == PriceType.perKg && !weighs) ...[
           const SizedBox(height: 8),
           Row(
             children: [
@@ -678,7 +728,8 @@ class _SalePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = draft.priceType;
-    final qty = double.tryParse(draft.quantity);
+    final heads = draft.headLine != null;
+    final qty = heads ? draft.quantityForApi : double.tryParse(draft.quantity);
     if (p == null || qty == null || qty <= 0) return const SizedBox.shrink();
     final price = double.tryParse(draft.price);
     final unit = draft.effectiveUnit;
@@ -687,7 +738,10 @@ class _SalePreview extends StatelessWidget {
         : (price == null ? '' : '${formatMoney(price)} ${_priceSuffix(p, draft) ?? ''}'.trim());
     final qtyText = switch (p) {
       PriceType.perLot => '${formatQuantity(qty)} lote(s)${draft.lotLine != null ? ' · ${draft.lotLine!.replaceFirst('Cada lote incluye: ', 'de ').replaceAll('.', '')} c/u' : ''}',
-      PriceType.perKg => '${formatQuantity(draft.quantityForApi)} kg disponibles',
+      PriceType.perKg => heads
+          ? '${formatLotAmount(draft.headCount)} animales · ≈${formatQuantity(draft.quantityForApi)} kg'
+              '${price != null ? ' · ≈${formatMoney(price * (double.tryParse(draft.avgWeight) ?? 0))} por animal' : ''}'
+          : '${formatQuantity(draft.quantityForApi)} kg disponibles',
       _ => '${formatQuantity(qty)} $unit disponibles',
     };
     return Container(
@@ -723,55 +777,10 @@ String? _impliedUnit(PriceType? p) => switch (p) {
       _ => null,
     };
 
-/// Unidad en minúsculas tal como se guarda (máx. 30 caracteres en el backend).
-String _unitValue(String chip) {
-  final v = chip.toLowerCase();
-  return v.length > 30 ? v.substring(0, 30) : v;
-}
-
-AttributeDef? _presentationAttr(ProductType t) {
-  for (final a in t.attributes) {
-    if (a.key.startsWith('presentacion') && a.type == AttributeDataType.select && a.options.isNotEmpty) return a;
-  }
-  return null;
-}
-
-/// Unidades sugeridas según el producto. Vendiendo por unidad con «Presentación» en la ficha, son
-/// esas presentaciones (menos «granel», que no es una unidad).
-List<String> _unitChoices(ProductType t, AttributeDef? presentation, PriceType? p) {
-  if (p == PriceType.perUnit && presentation != null) {
-    return presentation.options.where((o) => !o.toLowerCase().contains('granel')).toList();
-  }
-  return switch (t.categoryId) {
-    'animales' => const ['animal', 'kg'],
-    'apicultura' => switch (t.id) {
-        'miel' => const ['kg', 'litro', 'frasco', 'cubeta'],
-        'colmenas' => const ['colmena'],
-        'nucleos' => const ['núcleo'],
-        'reinas' => const ['reina'],
-        _ => const ['pieza'],
-      },
-    'agricultura' => t.id == 'plantas' ? const ['planta', 'charola'] : const ['kg', 'tonelada', 'caja', 'arpilla'],
-    _ => const ['pieza', 'kg'],
-  };
-}
-
-/// En qué se mide el contenido de un lote, según el producto.
-List<String> _lotUnits(ProductType t) => switch (t.categoryId) {
-      'animales' => const ['animales', 'kg en pie'],
-      'apicultura' => switch (t.id) {
-          'miel' => const ['kg', 'frascos', 'cubetas'],
-          'colmenas' => const ['colmenas'],
-          'nucleos' => const ['núcleos'],
-          'reinas' => const ['reinas'],
-          _ => const ['piezas'],
-        },
-      'agricultura' => t.id == 'plantas' ? const ['plantas', 'charolas'] : const ['kg', 'cajas', 'arpillas', 'toneladas'],
-      _ => const ['piezas', 'kg'],
-    };
-
-String _priceTypeHelp(PriceType p) => switch (p) {
-      PriceType.perKg => 'El comprador paga por cada kilo.',
+String _priceTypeHelp(PriceType p, ProductType? t) => switch (p) {
+      PriceType.perKg => isAnimal(t)
+          ? 'Precio por kilo en pie: dinos cuántos animales y su peso promedio; los kilos se calculan solos.'
+          : 'El comprador paga por cada kilo.',
       PriceType.perAnimal => 'Precio por cabeza.',
       PriceType.perLot => 'Vendes paquetes cerrados: dinos qué trae cada lote y cuántos tienes.',
       PriceType.perUnit => 'Precio por pieza, caja, frasco… tú eliges la unidad.',
@@ -853,10 +862,11 @@ class _AttributesStep extends ConsumerWidget {
     }
     final type = catalog.type(draft.productTypeId!);
     // Fuera de la ficha lo que ya se contestó en «Lo básico» o no aplica a la forma de venta.
-    final answered = type.attributes.where((a) => attributeAnsweredInBasics(a, draft)).toList();
+    final answeredMap = answeredInBasics(draft, type);
+    final answered = type.attributes.where((a) => answeredMap.containsKey(a.key)).toList();
     final groups = <AttributeGroup, List<AttributeDef>>{};
     for (final a in type.attributes) {
-      if (attributeAnsweredInBasics(a, draft) || attributeNotApplicable(a, draft)) continue;
+      if (!attributeVisible(a, draft, type)) continue;
       groups.putIfAbsent(a.group, () => []).add(a);
     }
     final requiredCount = groups.values.expand((l) => l).where((a) => a.required).length;
@@ -885,15 +895,15 @@ class _AttributesStep extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              '${a.label}: ${draft.attributes[a.key] ?? draft.unit} (elegida en «Lo básico»)',
+              '${attributeLabel(a, draft, type)}: ${answeredMap[a.key]}${a.unit != null ? ' ${a.unit}' : ''} (de «Lo básico»)',
               style: AppText.muted.copyWith(fontSize: 12.5),
             ),
           ),
-        if (draft.saleIsLot && type.categoryId == 'animales')
+        if (isAnimal(type) && isGroup(draft, type))
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Vendes por lote: captura los datos promedio de los animales del lote.',
+              'Vendes varios animales: captura los datos promedio. Si son de ambos sexos, elige «Mixto».',
               style: AppText.muted.copyWith(fontSize: 12.5),
             ),
           ),
@@ -924,16 +934,15 @@ class _DynamicField extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ctrl = ref.read(listingDraftProvider.notifier);
     final draft = ref.watch(listingDraftProvider);
-    // En un lote de animales peso y edad son promedios.
-    final averaged = draft.saleIsLot && (def.key == 'peso' || def.key.startsWith('edad_'));
-    final baseLabel = averaged ? '${def.label} promedio' : def.label;
+    final type = draft.productTypeId == null ? null : ref.watch(catalogProvider).type(draft.productTypeId!);
+    final baseLabel = attributeLabel(def, draft, type);
     final label = def.required ? '$baseLabel *' : baseLabel;
     final unit = def.unit;
 
     switch (def.type) {
       case AttributeDataType.select:
       case AttributeDataType.boolean:
-        final options = def.type == AttributeDataType.boolean ? const ['Sí', 'No'] : def.options;
+        final options = attributeOptions(def, draft, type);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1372,12 +1381,14 @@ class _DraftPreviewCard extends ConsumerWidget {
     final price = draft.priceType == PriceType.quote ? 'Cotizar' : (amount == null ? 'Sin precio' : formatMoney(amount));
     final suffix = _priceSuffix(draft.priceType, draft) ?? '';
     final where = [draft.municipality.trim(), draft.state.trim()].where((e) => e.isNotEmpty).join(', ');
-    final n = double.tryParse(draft.quantity.trim());
+    final n = draft.headLine != null ? draft.quantityForApi : double.tryParse(draft.quantity.trim());
     final qty = n == null
         ? null
         : switch (draft.priceType) {
             PriceType.perLot => '${formatQuantity(n)} lote(s)',
-            PriceType.perKg => '${formatQuantity(draft.quantityForApi)} kg',
+            PriceType.perKg => draft.headLine != null
+                ? '${formatLotAmount(draft.headCount)} animales'
+                : '${formatQuantity(draft.quantityForApi)} kg',
             _ => '${formatQuantity(n)} ${draft.effectiveUnit}'.trim(),
           };
 
@@ -1418,9 +1429,9 @@ class _DraftPreviewCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(draft.title.trim().isEmpty ? 'Sin título todavía' : draft.title.trim(), style: AppText.h3),
-                if (draft.lotLine != null) ...[
+                for (final line in [draft.lotLine, draft.headLine].whereType<String>()) ...[
                   const SizedBox(height: 4),
-                  Text(draft.lotLine!, style: AppText.muted.copyWith(fontSize: 12.5)),
+                  Text(line, style: AppText.muted.copyWith(fontSize: 12.5)),
                 ],
                 if (where.isNotEmpty) ...[
                   const SizedBox(height: 6),

@@ -1,4 +1,5 @@
 import '../../catalog/domain/catalog.dart';
+import 'listing_rules.dart';
 
 /// Borrador de publicación. Se guarda como `draft` en backend y solo pasa a
 /// `pending_review` cuando la completitud de campos obligatorios es 100%.
@@ -25,6 +26,8 @@ class ListingDraft {
     this.quantityInTons = false,
     this.lotSize = '',
     this.lotUnit = '',
+    this.headCount = '',
+    this.avgWeight = '',
   });
 
   final String? categoryId;
@@ -61,6 +64,12 @@ class ListingDraft {
   final String lotSize;
   final String lotUnit;
 
+  // Animales por kg: cuántos y su peso promedio; los kilos disponibles se calculan (cabezas × peso).
+  final String headCount;
+  final String avgWeight;
+
+  bool get _weighsByHead => priceType == PriceType.perKg && headCount.trim().isNotEmpty && avgWeight.trim().isNotEmpty;
+
   /// La modalidad de venta sale del tipo de precio (antes había un interruptor aparte que podía
   /// contradecirlo: «Por kilogramo» + «Venta por lote»).
   bool get saleIsLot => priceType == PriceType.perLot;
@@ -74,20 +83,19 @@ class ListingDraft {
     return 'Cada lote incluye: ${formatLotAmount(n)} $u.';
   }
 
-  /// Descripción que se manda: el contenido del lote (si aplica) y luego lo que escribió el vendedor.
-  String get descriptionForApi {
-    final line = lotLine;
-    final body = description.trim();
-    if (line == null) return body;
-    return body.isEmpty ? line : '$line\n\n$body';
+  /// «Son 10 animales con peso promedio de 450 kg.» (animales por kg).
+  String? get headLine {
+    if (!_weighsByHead) return null;
+    return 'Son ${formatLotAmount(headCount)} animales con peso promedio de ${formatLotAmount(avgWeight)} kg.';
   }
 
-  /// Ficha que se envía: sin campos vacíos ni los que no aplican a la forma de venta.
-  Map<String, String> get attributesForApi => {
-        for (final e in attributes.entries)
-          if (e.value.trim().isNotEmpty && !(priceType != PriceType.perKg && e.key == 'pedido_minimo'))
-            e.key: e.value.trim(),
-      };
+  /// Descripción que se manda: contenido del lote / cabezas (si aplica) y luego lo que escribió el vendedor.
+  String get descriptionForApi {
+    final lines = [lotLine, headLine].whereType<String>().toList();
+    final body = description.trim();
+    if (lines.isEmpty) return body;
+    return body.isEmpty ? lines.join('\n') : '${lines.join('\n')}\n\n$body';
+  }
 
   bool get hasLocation => lat != null && lng != null;
 
@@ -108,6 +116,9 @@ class ListingDraft {
 
   /// Cantidad final que se envía al backend (siempre en kg cuando el precio es por kg).
   double get quantityForApi {
+    if (_weighsByHead) {
+      return (double.tryParse(headCount) ?? 0) * (double.tryParse(avgWeight) ?? 0);
+    }
     final n = double.tryParse(quantity) ?? 0;
     return quantityInTons ? n * 1000 : n;
   }
@@ -133,6 +144,8 @@ class ListingDraft {
     bool? quantityInTons,
     String? lotSize,
     String? lotUnit,
+    String? headCount,
+    String? avgWeight,
   }) {
     return ListingDraft(
       categoryId: categoryId ?? this.categoryId,
@@ -156,6 +169,8 @@ class ListingDraft {
       quantityInTons: quantityInTons ?? this.quantityInTons,
       lotSize: lotSize ?? this.lotSize,
       lotUnit: lotUnit ?? this.lotUnit,
+      headCount: headCount ?? this.headCount,
+      avgWeight: avgWeight ?? this.avgWeight,
     );
   }
 
@@ -216,16 +231,6 @@ String formatLotAmount(String n) {
 
 double? _num(String v) => double.tryParse(v.trim().replaceAll(',', '.'));
 
-/// ¿Este atributo ya quedó contestado en «Lo básico»? (la presentación cuando se vende por unidad:
-/// la unidad ES la presentación, no se pregunta dos veces).
-bool attributeAnsweredInBasics(AttributeDef a, ListingDraft d) =>
-    a.key.startsWith('presentacion') && a.type == AttributeDataType.select && d.priceType == PriceType.perUnit;
-
-/// ¿Este atributo no aplica con la forma de venta elegida? El pedido mínimo está definido en kg en el
-/// catálogo: solo tiene sentido vendiendo por kg (en un lote, por pieza o a cotizar sería otra unidad).
-bool attributeNotApplicable(AttributeDef a, ListingDraft d) =>
-    a.key == 'pedido_minimo' && d.priceType != PriceType.perKg;
-
 /// Lo que falta en cada paso del asistente (vacío = puede avanzar). Mismo orden que los pasos:
 /// 0 tipo · 1 lo básico · 2 ficha · 3 fotos · 4 ubicación.
 List<String> stepIssues(int step, ListingDraft d, ProductType? type) {
@@ -240,8 +245,23 @@ List<String> stepIssues(int step, ListingDraft d, ProductType? type) {
         final price = _num(d.price);
         if (price == null || price <= 0) out.add('Precio mayor a 0');
       }
-      final qty = _num(d.quantity);
-      if (qty == null || qty <= 0) out.add(d.saleIsLot ? 'Cuántos lotes tienes' : 'Cantidad disponible');
+      if (weighsAnimals(d, type)) {
+        final heads = _num(d.headCount);
+        if (heads == null || heads <= 0 || heads != heads.roundToDouble()) out.add('Cuántos animales vendes (número entero)');
+        final w = _num(d.avgWeight);
+        if (w == null || w <= 0) {
+          out.add('Peso promedio por animal');
+        } else if (w > 1500) {
+          out.add('Peso promedio: revisa el número (máx. 1,500 kg)');
+        }
+      } else {
+        final qty = _num(d.quantity);
+        if (qty == null || qty <= 0) {
+          out.add(d.saleIsLot ? 'Cuántos lotes tienes' : 'Cantidad disponible');
+        } else if ((d.priceType == PriceType.perAnimal || d.saleIsLot) && qty != qty.roundToDouble()) {
+          out.add(d.saleIsLot ? 'Los lotes se cuentan en números enteros' : 'Los animales se cuentan en números enteros');
+        }
+      }
       if (d.effectiveUnit.isEmpty) out.add('Unidad de venta');
       if (d.saleIsLot) {
         final size = _num(d.lotSize);
@@ -250,22 +270,28 @@ List<String> stepIssues(int step, ListingDraft d, ProductType? type) {
       }
     case 2:
       for (final a in type?.attributes ?? const <AttributeDef>[]) {
-        if (attributeNotApplicable(a, d)) continue;
+        if (!attributeVisible(a, d, type)) continue;
+        final label = attributeLabel(a, d, type);
         final v = (d.attributes[a.key] ?? '').trim();
-        if (a.required && v.isEmpty && !attributeAnsweredInBasics(a, d)) {
-          out.add(a.label);
+        if (v.isEmpty) {
+          if (a.required) out.add(label);
           continue;
         }
-        if (v.isEmpty || a.type != AttributeDataType.number) continue;
+        if (a.type == AttributeDataType.select && !attributeOptions(a, d, type).contains(v)) {
+          out.add('$label: «$v» ya no aplica, elige otra opción');
+          continue;
+        }
+        if (a.type != AttributeDataType.number) continue;
         final n = _num(v);
         if (n == null) {
-          out.add('${a.label}: escribe solo números');
+          out.add('$label: escribe solo números');
         } else if ((a.min != null && n < a.min!) || (a.max != null && a.max! > 0 && n > a.max!)) {
-          out.add('${a.label}: entre ${formatLotAmount('${a.min ?? 0}')} y ${formatLotAmount('${a.max}')}');
-        } else if (a.key == 'pedido_minimo') {
-          final qty = _num(d.quantity);
-          final available = qty == null ? null : (d.quantityInTons ? qty * 1000 : qty);
-          if (available != null && n > available) out.add('El pedido mínimo no puede ser mayor a lo disponible');
+          out.add('$label: entre ${formatLotAmount('${a.min ?? 0}')} y ${formatLotAmount('${a.max}')}');
+        } else if (a.key == 'pedido_minimo' && n > d.quantityForApi && d.quantityForApi > 0) {
+          out.add('El pedido mínimo no puede ser mayor a lo disponible');
+        } else if (a.key == 'bastidores_cria') {
+          final total = _num(d.attributes['bastidores'] ?? '');
+          if (total != null && n > total) out.add('Los bastidores con cría no pueden ser más que los bastidores');
         }
       }
     case 3:
@@ -280,13 +306,13 @@ List<String> stepIssues(int step, ListingDraft d, ProductType? type) {
 /// La misma regla vive en el backend (fuente de verdad); aquí solo guía al usuario.
 Completeness evaluateDraft(ListingDraft d, ProductType? type) {
   final basicsIssues = stepIssues(1, d, type);
-  final basicsTotal = 6 + (d.saleIsLot ? 2 : 0);
+  final basicsTotal = 6 + (d.saleIsLot ? 2 : 0) + (weighsAnimals(d, type) ? 1 : 0);
   final basics = [
     for (var i = 0; i < basicsTotal; i++) i >= basicsIssues.length,
     if (d.productTypeId == null) false,
   ];
   final requiredAttrs = (type?.requiredAttributes ?? const <AttributeDef>[])
-      .where((a) => !attributeAnsweredInBasics(a, d) && !attributeNotApplicable(a, d))
+      .where((a) => attributeVisible(a, d, type))
       .toList();
   final filled = requiredAttrs.where((a) => (d.attributes[a.key] ?? '').trim().isNotEmpty).length;
   final attrsDone = type == null ? 0 : (requiredAttrs.isEmpty ? 1 : filled);
