@@ -131,15 +131,22 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
             lng: draft.lng!,
           );
       if (!mounted) return;
-      await showDialog<void>(
+      // true = «Ver mi publicación». La navegación se hace aquí, después de cerrar el
+      // cuadro: si el cuadro abría el detalle y luego esta pantalla hacía pop, el pop
+      // cerraba el detalle recién abierto y se regresaba al inicio.
+      final preview = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => _PublishedDialog(listingId: published.id),
+        builder: (dialogContext) => const _PublishedDialog(),
       );
       if (!mounted) return;
       ref.read(listingDraftProvider.notifier).reset();
       ref.invalidate(myListingsProvider);
-      if (mounted) context.pop();
+      if (preview == true) {
+        context.pushReplacement('/listing/${published.id}');
+      } else {
+        context.pop();
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       showAgroSnack(context, e.message, emoji: '⚠️');
@@ -1465,8 +1472,7 @@ class _DraftPreviewCard extends ConsumerWidget {
 }
 
 class _PublishedDialog extends StatefulWidget {
-  const _PublishedDialog({required this.listingId});
-  final String listingId;
+  const _PublishedDialog();
 
   @override
   State<_PublishedDialog> createState() => _PublishedDialogState();
@@ -1515,16 +1521,13 @@ class _PublishedDialogState extends State<_PublishedDialog> with SingleTickerPro
             AgroButton(
               label: 'Ver mi publicación',
               icon: Icons.visibility_rounded,
-              onTap: () {
-                Navigator.of(context).pop();
-                context.push('/listing/${widget.listingId}');
-              },
+              onTap: () => Navigator.of(context).pop(true),
             ),
             const SizedBox(height: 10),
             AgroButton(
               label: 'Listo',
               tone: ButtonTone.light,
-              onTap: () => Navigator.of(context).pop(),
+              onTap: () => Navigator.of(context).pop(false),
             ),
           ],
         ),

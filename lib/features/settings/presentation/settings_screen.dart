@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -48,6 +49,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       on ? 'Avisos activados en este teléfono' : 'Actívalos en Ajustes del teléfono → Aplicaciones → AgroLink → Notificaciones',
       emoji: on ? '✅' : '⚠️',
+    );
+  }
+
+  /// Diagnóstico de Brevo (Render gratis no tiene consola): manda un correo a mi cuenta.
+  Future<void> _mailTest() async {
+    showAgroSnack(context, 'Enviando correo de prueba…', emoji: '✉️');
+    String title;
+    String body;
+    try {
+      final r = await ref.read(apiClientProvider).post('/moderation/mail-test') as Map<String, dynamic>;
+      final sent = r['sent'] == true;
+      title = sent ? 'Correo enviado' : 'No se pudo enviar';
+      body = sent
+          ? 'Revisa ${r['to']} (también Spam). Remitente: ${r['from'] ?? '—'}.'
+          : 'Error: ${r['error'] ?? 'desconocido'}\n\nRemitente configurado: ${r['from'] ?? 'ninguno'}';
+    } on ApiException catch (e) {
+      title = 'No se pudo probar';
+      body = e.message;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: SelectableText(body)),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cerrar'))],
+      ),
     );
   }
 
@@ -120,6 +148,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             _Tile(icon: Icons.notifications_none_rounded, label: 'Ver mis notificaciones', onTap: () => context.push('/notifications')),
             const SizedBox(height: 18),
+            if (user?.canModerate ?? false) ...[
+              const Text('Moderación', style: AppText.h3),
+              const SizedBox(height: 10),
+              _Tile(
+                icon: Icons.mark_email_read_outlined,
+                label: 'Probar envío de correo',
+                detail: 'Te manda un correo de prueba y, si falla, dice por qué',
+                onTap: _mailTest,
+              ),
+              const SizedBox(height: 18),
+            ],
             const Text('Privacidad y legal', style: AppText.h3),
             const SizedBox(height: 10),
             _Tile(icon: Icons.privacy_tip_outlined, label: 'Aviso de privacidad', onTap: () => context.push('/legal/privacidad')),
