@@ -78,8 +78,8 @@ class MyListing {
   int? get draftDaysLeft {
     final at = draftExpiresAt;
     if (at == null) return null;
-    final h = at.difference(DateTime.now()).inHours;
-    return h <= 0 ? 0 : (h / 24).ceil();
+    final m = at.difference(DateTime.now()).inMinutes;
+    return m <= 0 ? 0 : (m / (24 * 60)).ceil();
   }
 
   /// Visible para los compradores. Cualquier otro estado se abre como vista previa.
