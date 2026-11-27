@@ -7,7 +7,13 @@ import '../../auth/application/auth_controller.dart';
 
 /// Estado de mi verificación como vendedor.
 class VerificationStatus {
-  const VerificationStatus({required this.isVerified, this.status, this.businessName, this.rejectionReason});
+  const VerificationStatus({
+    required this.isVerified,
+    this.status,
+    this.businessName,
+    this.rejectionReason,
+    this.congratsPending = false,
+  });
 
   final bool isVerified;
 
@@ -15,6 +21,9 @@ class VerificationStatus {
   final String? status;
   final String? businessName;
   final String? rejectionReason;
+
+  /// Recién aprobada y aún no se le mostró el «¡Felicidades!».
+  final bool congratsPending;
 
   bool get isPending => status == 'pendiente';
   bool get isRejected => status == 'rechazada' && !isVerified;
@@ -52,6 +61,7 @@ class PendingVerification {
 abstract interface class VerificationRepository {
   Future<VerificationStatus> status();
   Future<void> submit({String? businessName, required String idPath, required String activityPath, String? otherPath});
+  Future<void> markCongratsSeen();
 
   // Moderación
   Future<List<PendingVerification>> pending();
@@ -88,8 +98,12 @@ class ApiVerificationRepository implements VerificationRepository {
       status: req?['status'] as String?,
       businessName: req?['business_name'] as String?,
       rejectionReason: req?['rejection_reason'] as String?,
+      congratsPending: d['congrats_pending'] == true,
     );
   }
+
+  @override
+  Future<void> markCongratsSeen() async => _client.post('/verification/congrats-seen');
 
   @override
   Future<void> submit({String? businessName, required String idPath, required String activityPath, String? otherPath}) async {

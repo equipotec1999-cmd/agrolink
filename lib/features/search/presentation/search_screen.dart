@@ -158,7 +158,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   height: 18,
                                   alignment: Alignment.center,
                                   decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
-                                  child: Text('${filters.activeCount}', style: AppText.label.copyWith(fontSize: 10)),
+                                  child: Text('${filters.activeCount}', style: AppText.label.copyWith(fontSize: 10, color: AppColors.ink)),
                                 ),
                               ),
                           ],

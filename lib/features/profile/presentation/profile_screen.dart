@@ -147,7 +147,8 @@ class ProfileScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(title, style: AppText.title),
+                              // Fondo claro (lime): el texto va oscuro para que se lea.
+                              Text(title, style: AppText.title.copyWith(color: AppColors.ink)),
                               Text(subtitle, style: const TextStyle(fontFamily: AppText.body, fontSize: 12, color: AppColors.ink)),
                             ],
                           ),

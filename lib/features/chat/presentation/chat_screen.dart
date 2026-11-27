@@ -442,7 +442,7 @@ class _Composer extends StatelessWidget {
                     children: [
                       Icon(Icons.local_offer_rounded, color: AppColors.ink, size: 18),
                       SizedBox(width: 6),
-                      Text('Oferta', style: AppText.label),
+                      Text('Oferta', style: TextStyle(fontFamily: AppText.body, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink)),
                     ],
                   ),
                 ),

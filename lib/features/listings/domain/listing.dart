@@ -47,7 +47,7 @@ class ListingDocument {
   final String? note;
   final String? id;
 
-  /// Enlace temporal para abrir el archivo; solo llega al dueño y a moderación.
+  /// Enlace temporal (30 min) para abrir el archivo y corroborarlo.
   final String? url;
 }
 

@@ -140,7 +140,7 @@ class _ConversationTile extends StatelessWidget {
                           margin: const EdgeInsets.only(left: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(10)),
-                          child: Text('${c.unread}', style: AppText.label.copyWith(fontSize: 11)),
+                          child: Text('${c.unread}', style: AppText.label.copyWith(fontSize: 11, color: AppColors.ink)),
                         ),
                     ],
                   ),

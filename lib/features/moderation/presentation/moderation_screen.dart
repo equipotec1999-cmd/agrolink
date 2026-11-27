@@ -472,9 +472,18 @@ class _SellersTab extends ConsumerWidget {
                               tone: ButtonTone.light,
                               height: 44,
                               onTap: () async {
-                                final reason = await askText(context,
-                                    title: 'Motivo del rechazo', hint: 'Se le muestra al vendedor');
-                                if (reason == null || !context.mounted) return;
+                                final reason = await askReasonWithPresets(
+                                  context,
+                                  title: '¿Por qué se rechaza?',
+                                  presets: const [
+                                    'La identificación no se lee bien',
+                                    'La identificación está vencida',
+                                    'El comprobante no corresponde a la actividad',
+                                    'Los datos no coinciden con la cuenta',
+                                    'Falta un documento',
+                                  ],
+                                );
+                                if (reason == null || reason.isEmpty || !context.mounted) return;
                                 await _run(context, () => repo.reject(v.id, reason),
                                     () => ref.invalidate(pendingVerificationsProvider), 'Solicitud rechazada');
                               },

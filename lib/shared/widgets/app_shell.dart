@@ -9,6 +9,7 @@ import '../../features/chat/application/chat_controller.dart';
 import '../../features/legal/presentation/legal_screens.dart';
 import '../../features/my_listings/data/my_listings_repository.dart';
 import '../../features/settings/data/account_repository.dart';
+import '../../features/verification/presentation/verification_congrats.dart';
 import 'motion.dart';
 
 /// Contenedor con barra de navegación flotante y botón central "Publicar".
@@ -21,7 +22,8 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     // Si la cuenta no ha aceptado la versión vigente de los textos legales, se pide antes de todo.
     return TermsGate(
-      child: Scaffold(
+      child: VerificationCongratsListener(
+        child: Scaffold(
         extendBody: true,
         body: shell,
         bottomNavigationBar: _AgroNavBar(
@@ -29,6 +31,7 @@ class AppShell extends StatelessWidget {
           onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           onPublish: () => context.push('/create'),
         ),
+      ),
       ),
     );
   }

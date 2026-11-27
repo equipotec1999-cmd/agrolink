@@ -62,9 +62,12 @@ class _VerifiedCard extends StatelessWidget {
         children: [
           Icon(Icons.verified_rounded, size: 40, color: AppColors.forest),
           SizedBox(height: 10),
-          Text('Ya eres vendedor verificado', style: AppText.h2),
+          Text('Ya eres vendedor verificado', style: TextStyle(fontFamily: AppText.display, fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink)),
           SizedBox(height: 6),
-          Text('Tus publicaciones y tu perfil muestran la insignia de verificación. Eso da confianza a los compradores.', style: AppText.muted),
+          Text(
+            'Tus publicaciones y tu perfil muestran la insignia de verificación. Eso da confianza a los compradores.',
+            style: TextStyle(fontFamily: AppText.body, fontSize: 14, height: 1.4, color: AppColors.ink),
+          ),
         ],
       ),
     );

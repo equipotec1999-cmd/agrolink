@@ -831,7 +831,7 @@ class _Documents extends StatelessWidget {
                       ),
                     ),
                     StatusPill(label: label, color: color),
-                    // Solo el dueño y moderación reciben el enlace para abrir el archivo.
+                    // Cualquiera puede abrir el documento para corroborarlo (enlace temporal).
                     if (d.url != null)
                       IconButton(
                         tooltip: 'Abrir documento',

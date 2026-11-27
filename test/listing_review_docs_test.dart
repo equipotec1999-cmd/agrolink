@@ -5,6 +5,7 @@ import 'package:agrolink/core/network/api_client.dart';
 import 'package:agrolink/core/network/token_storage.dart';
 import 'package:agrolink/features/listings/domain/listing_draft.dart';
 import 'package:agrolink/features/my_listings/data/my_listings_repository.dart';
+import 'package:agrolink/features/verification/data/verification_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -82,5 +83,22 @@ void main() {
     expect(seen.url.path, '/api/listings/1/documents');
     expect(seen.headers['content-type'], startsWith('multipart/form-data'));
     expect(doc.status, 'pendiente');
+  });
+
+  test('el estado de verificación trae el aviso de felicitación pendiente', () async {
+    final api = ApiClient(
+      tokenStorage: _Tokens(),
+      baseUrl: 'http://test/api',
+      client: MockClient((_) async => _json({
+            'data': {
+              'is_verified': true,
+              'congrats_pending': true,
+              'request': {'status': 'aprobada'},
+            },
+          })),
+    );
+    final s = await ApiVerificationRepository(api).status();
+    expect(s.isVerified, isTrue);
+    expect(s.congratsPending, isTrue);
   });
 }
