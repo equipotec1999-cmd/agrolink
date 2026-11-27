@@ -116,7 +116,10 @@ void main() {
     test('los emoji de avisos se cambian por su símbolo y el resto se queda', () {
       expect(glyphKeyForEmoji('⚠️'), 'warning');
       expect(glyphKeyForEmoji('✅'), 'done');
-      expect(glyphKeyForEmoji('📍'), '📍');
+      expect(glyphKeyForEmoji('📍'), 'location');
+      expect(glyphKeyForEmoji('🚩'), 'flag');
+      // Un emoji sin símbolo de la marca se queda tal cual.
+      expect(glyphKeyForEmoji('🦄'), '🦄');
     });
 
     test('todas las claves del catálogo tienen símbolo', () {
