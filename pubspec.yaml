@@ -23,7 +23,8 @@ dependencies:
   # Guarda el token de sesión (Sanctum) cifrado con Android Keystore/iOS Keychain —
   # nunca en SharedPreferences plano, porque es una credencial real (regla §20: nunca
   # secretos sin cifrar).
-  flutter_secure_storage: ^9.2.2
+  # 10+: su parte de Windows usa win32 6, igual que file_picker (con 9.x no se pueden instalar juntos).
+  flutter_secure_storage: ">=10.0.0 <12.0.0"
   # Fase 4: tomar/elegir fotos reales para publicar (antes eran emojis simulados).
   # Usa el selector de fotos del sistema en Android 13+ (no pide permiso en tiempo
   # de ejecución ahí); en versiones viejas sí requiere el permiso de galería.
