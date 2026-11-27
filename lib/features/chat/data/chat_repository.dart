@@ -147,7 +147,7 @@ class ApiChatRepository implements ChatRepository {
       counterpart: other['name'] as String? ?? '',
       counterpartId: other['id'] == null ? null : '${other['id']}',
       unread: int.tryParse('${json['unread_count']}') ?? 0,
-      lastText: last == null ? null : (last['has_offer'] == true ? '🏷️ Oferta' : last['body'] as String?),
+      lastText: last == null ? null : (last['has_offer'] == true ? 'Oferta' : last['body'] as String?),
       lastMine: last != null && '${last['sender_id']}' == '${myId()}',
       lastAt: DateTime.tryParse('${last?['created_at'] ?? json['last_message_at'] ?? ''}')?.toLocal(),
     );

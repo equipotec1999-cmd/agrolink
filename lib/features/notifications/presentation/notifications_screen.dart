@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/category_glyphs.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/agro_widgets.dart';
@@ -112,7 +113,7 @@ class _Tile extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(16)),
-              child: Text(n.emoji, style: const TextStyle(fontSize: 22)),
+              child: CategoryGlyph(value: n.emoji, size: 24, color: n.read ? AppColors.muted : AppColors.lime),
             ),
             const SizedBox(width: 12),
             Expanded(

@@ -117,7 +117,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       )
                     : const Center(child: CircularProgressIndicator()))
                 : messages.isEmpty
-                    ? const Center(child: Text('Escribe el primer mensaje 👋', style: AppText.muted))
+                    ? const Center(child: Text('Escribe el primer mensaje', style: AppText.muted))
                     : ListView.builder(
                         reverse: true,
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),

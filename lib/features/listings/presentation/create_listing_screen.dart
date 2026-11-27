@@ -14,6 +14,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
+import '../../../shared/widgets/category_glyphs.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../../shared/widgets/product_art.dart';
 import '../../catalog/data/catalog_repository.dart';
@@ -366,7 +367,7 @@ class _TypeStep extends ConsumerWidget {
           decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(18)),
           child: const Row(
             children: [
-              Text('💡', style: TextStyle(fontSize: 18)),
+              CategoryGlyph(value: 'idea', size: 20, color: AppColors.honey),
               SizedBox(width: 10),
               Expanded(
                 child: Text(

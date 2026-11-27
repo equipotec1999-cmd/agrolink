@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/category_glyphs.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/agro_widgets.dart';
@@ -177,12 +178,12 @@ class _ReportsTab extends ConsumerWidget {
                   final r = items[i];
                   return _Card(
                     onOpen: r.listingId == null || r.listingStatus != 'publicada' ? null : () => context.push('/listing/${r.listingId}'),
-                    leading: const Center(child: Text('🚩', style: TextStyle(fontSize: 26))),
+                    leading: const Center(child: CategoryGlyph(value: 'flag', size: 30, color: AppColors.danger)),
                     title: r.reasonLabel,
                     lines: [
                       r.isUserReport ? 'Usuario: ${r.userName ?? ''}' : '«${r.listingTitle}» · ${r.seller}',
                       if (r.listingStatus.isNotEmpty && r.listingStatus != 'publicada') 'Estado: ${r.listingStatus}',
-                      if (r.description != null && r.description!.isNotEmpty) '📝 ${r.description!}',
+                      if (r.description != null && r.description!.isNotEmpty) 'Nota: ${r.description!}',
                       'Reportó: ${r.reporter}',
                       if (r.account != null && (r.account!.warnings > 0 || r.account!.suspendedUntil != null))
                         'Historial: ${r.account!.warnings} advertencia(s)'

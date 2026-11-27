@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/category_glyphs.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/validators.dart';
 import '../../../shared/widgets/agro_widgets.dart';
@@ -224,7 +225,7 @@ class _IntentCard extends StatelessWidget {
               scale: selected ? 1.15 : 1,
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,
-              child: Text(emoji, style: const TextStyle(fontSize: 28)),
+              child: CategoryGlyph(value: emoji, size: 30, color: selected ? AppColors.lime : AppColors.text),
             ),
             const SizedBox(height: 8),
             Text(label, style: AppText.label.copyWith(color: selected ? AppColors.lime : AppColors.text)),

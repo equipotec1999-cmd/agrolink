@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/agro_widgets.dart';
+import '../../../shared/widgets/category_glyphs.dart';
 import '../../../shared/widgets/product_art.dart';
 import '../data/operations_repository.dart';
 import '../domain/operation.dart';
@@ -337,7 +338,7 @@ class _PinCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.leaf),
+                const CategoryGlyph(value: 'lock', size: 18, color: AppColors.leaf),
                 const SizedBox(width: 8),
                 Text('Tu PIN de entrega', style: AppText.bodyStrong),
               ],
@@ -539,6 +540,17 @@ class _CancelSheetState extends State<_CancelSheet> {
       );
 }
 
+/// Símbolo de la marca para cada paso de la operación.
+String _glyph(OperationStatus s) => switch (s) {
+      OperationStatus.offerAccepted => 'deal',
+      OperationStatus.pendingPayment || OperationStatus.paid => 'payment',
+      OperationStatus.preparingDelivery => 'package',
+      OperationStatus.inTransit => 'truck',
+      OperationStatus.delivered || OperationStatus.completed || OperationStatus.confirmed => 'delivered',
+      OperationStatus.cancelled => 'cancel',
+      OperationStatus.dispute => 'flag',
+    };
+
 class _EventRow extends StatelessWidget {
   const _EventRow({required this.event, required this.color});
   final OperationEvent event;
@@ -551,8 +563,8 @@ class _EventRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 5),
-              child: Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              padding: const EdgeInsets.only(top: 1),
+              child: CategoryGlyph(value: _glyph(event.status), size: 20, color: color),
             ),
             const SizedBox(width: 12),
             Expanded(

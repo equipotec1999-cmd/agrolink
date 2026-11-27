@@ -159,7 +159,7 @@ class ChatController extends Notifier<ChatState> {
               m,
           if (!exists) sent,
         ]..sort(_byServerOrder);
-        return c.copyWith(messages: messages, lastText: '🏷️ Oferta', lastMine: true, lastAt: sent.at);
+        return c.copyWith(messages: messages, lastText: 'Oferta', lastMine: true, lastAt: sent.at);
       });
       return null;
     } catch (e) {

@@ -14,19 +14,34 @@ const _glyphAssets = {
   // Símbolos de interfaz (avisos cortos).
   'warning': 'warning', 'done': 'done', 'sent': 'sent', 'copied': 'copied',
   'saved': 'saved', 'timeout': 'timeout', 'unlocked': 'unlocked', 'soon': 'soon',
+  // Notificaciones, operaciones y avisos (set de la marca, nov. 2026).
+  'chat': 'chat', 'offer': 'offer', 'deal': 'deal', 'package': 'package', 'star': 'star',
+  'rejected': 'rejected', 'shield': 'shield', 'banned': 'banned', 'bell': 'bell',
+  'buy': 'buy', 'sell': 'sell', 'flag': 'flag', 'lock': 'lock', 'pin': 'pin',
+  'location': 'location', 'document': 'document', 'note': 'note', 'idea': 'idea',
+  'truck': 'truck', 'payment': 'payment', 'cancel': 'cancel', 'delivered': 'delivered',
 };
 
-/// Emoji que se usaban en los avisos -> símbolo de la marca que los reemplaza.
-/// Los emoji que no estén aquí se siguen mostrando tal cual.
+/// Emoji que se usaban en la app -> símbolo de la marca que los reemplaza (sin el selector
+/// de variación U+FE0F, que algunos emoji traen y otros no). Los que no estén aquí se
+/// siguen mostrando tal cual.
 const _emojiToGlyph = {
-  '⚠️': 'warning', '✅': 'done', '📬': 'sent', '📋': 'copied',
-  '🔖': 'saved', '⏱️': 'timeout', '🔓': 'unlocked', '🚧': 'soon',
+  '⚠': 'warning', '✅': 'done', '📬': 'sent', '📋': 'copied',
+  '🔖': 'saved', '⏱': 'timeout', '🔓': 'unlocked', '🚧': 'soon',
+  '💬': 'chat', '🏷': 'offer', '🤝': 'deal', '📦': 'package', '⭐': 'star',
+  '🚫': 'rejected', '🛡': 'shield', '⛔': 'banned', '🔔': 'bell',
+  '🛒': 'buy', '🌾': 'sell', '🚩': 'flag', '🔒': 'lock', '🔐': 'lock', '🔢': 'pin',
+  '📍': 'location', '📄': 'document', '📝': 'note', '💡': 'idea', '💾': 'saved',
+  '🚚': 'truck', '💳': 'payment', '❌': 'cancel', '🌱': 'sprout',
 };
 
-/// Clave de símbolo para un emoji de aviso, o el mismo valor si no tiene reemplazo.
-String glyphKeyForEmoji(String emoji) => _emojiToGlyph[emoji] ?? emoji;
+/// Clave de símbolo para un emoji, o el mismo valor si no tiene reemplazo.
+String glyphKeyForEmoji(String emoji) => _emojiToGlyph[emoji.replaceAll('\uFE0F', '')] ?? emoji;
 
 bool isGlyphKey(String value) => _glyphAssets.containsKey(value);
+
+/// ¿Se dibuja con un símbolo de la marca? (clave directa o emoji con reemplazo).
+bool hasGlyph(String value) => isGlyphKey(value) || isGlyphKey(glyphKeyForEmoji(value));
 
 /// Si `value` es una clave reconocida, dibuja el símbolo de la marca. Si no,
 /// se asume que ya es un emoji suelto (adornos de UI que no vienen del
@@ -41,11 +56,12 @@ class CategoryGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!isGlyphKey(value)) {
+    final key = isGlyphKey(value) ? value : glyphKeyForEmoji(value);
+    if (!isGlyphKey(key)) {
       return Text(value, style: TextStyle(fontSize: size, height: 1));
     }
     return Image.asset(
-      'assets/brand/glyphs/${_glyphAssets[value]}.png',
+      'assets/brand/glyphs/${_glyphAssets[key]}.png',
       width: size,
       height: size,
       color: color,

@@ -19,20 +19,21 @@ class AppNotification {
   final String? operationId;
   final bool read;
 
+  /// Símbolo de la marca para el tipo de notificación (clave de CategoryGlyph).
   String get emoji => switch (type) {
-        'new_message' => '💬',
-        'offer_received' || 'offer_countered' => '🏷️',
-        'offer_accepted' => '🤝',
-        'operation_updated' => '📦',
-        'review_received' => '⭐',
-        'offer_rejected' || 'offer_cancelled' => '🚫',
-        'listing_rejected' || 'listing_suspended' => '🛡️',
-        'account_warning' => '⚠️',
-        'account_suspended' || 'account_deleted' => '⛔',
-        'report_resolved' => '🛡️',
-        'verification_approved' => '✅',
-        'verification_rejected' => '🛡️',
-        _ => '🔔',
+        'new_message' => 'chat',
+        'offer_received' || 'offer_countered' => 'offer',
+        'offer_accepted' => 'deal',
+        'operation_updated' => 'package',
+        'review_received' => 'star',
+        'offer_rejected' || 'offer_cancelled' => 'rejected',
+        'listing_rejected' || 'listing_suspended' => 'shield',
+        'account_warning' => 'warning',
+        'account_suspended' || 'account_deleted' => 'banned',
+        'report_resolved' => 'shield',
+        'verification_approved' => 'done',
+        'verification_rejected' => 'shield',
+        _ => 'bell',
       };
 
   /// A dónde lleva al tocarla (hoy todas las notificaciones son de una conversación).

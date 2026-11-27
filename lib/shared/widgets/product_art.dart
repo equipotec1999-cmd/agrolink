@@ -49,7 +49,7 @@ class ProductArt extends StatelessWidget {
           children: [
             CustomPaint(painter: _FurrowPainter(p.deep.withValues(alpha: 0.12), variant)),
             Center(
-              child: isGlyphKey(emoji)
+              child: hasGlyph(emoji)
                   // Tono profundo de la categoría (no blanco): con la paleta
                   // apagada el blanco casi no contrasta contra el fondo claro.
                   ? CategoryGlyph(value: emoji, size: emojiSize, color: p.deep.withValues(alpha: 0.8))
