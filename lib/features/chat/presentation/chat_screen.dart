@@ -342,6 +342,83 @@ class _OfferBubbleState extends ConsumerState<_OfferBubble> {
     if (error != null) showAgroSnack(context, error, emoji: '⚠️');
   }
 
+  /// Aceptar crea la operación y no tiene vuelta atrás: primero se confirma en una pantalla aparte.
+  Future<void> _confirmAccept() async {
+    final offer = widget.message.offer!;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheet) => _AcceptOfferSheet(conversation: widget.conversation, offer: offer),
+    );
+    if (ok != true || !mounted) return;
+
+    setState(() => _busy = true);
+    final chat = ref.read(chatProvider.notifier);
+    final error = await chat.respondOffer(widget.conversation.id, offer.id, 'accept');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) {
+      showAgroSnack(context, error, emoji: '⚠️');
+      return;
+    }
+    final operationId = chat
+        .byId(widget.conversation.id)
+        ?.messages
+        .map((m) => m.offer)
+        .whereType<Offer>()
+        .where((o) => o.id == offer.id)
+        .firstOrNull
+        ?.operationId;
+    await _showAccepted(operationId);
+  }
+
+  Future<void> _showAccepted(String? operationId) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialog) => Dialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: const BoxDecoration(color: AppColors.lime, shape: BoxShape.circle),
+                child: const Icon(Icons.handshake_rounded, size: 40, color: AppColors.ink),
+              ),
+              const SizedBox(height: 16),
+              const Text('¡Trato hecho!', style: AppText.h2, textAlign: TextAlign.center),
+              const SizedBox(height: 6),
+              const Text(
+                'Aceptaste la oferta y se creó la operación. Ahí acuerdan el pago y la entrega, '
+                'y está el PIN para confirmar que la mercancía llegó.',
+                style: AppText.muted,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              if (operationId != null)
+                AgroButton(
+                  label: 'Ver operación y PIN',
+                  icon: Icons.arrow_forward_rounded,
+                  tone: ButtonTone.lime,
+                  onTap: () {
+                    Navigator.of(dialog).pop();
+                    context.push('/operations/$operationId');
+                  },
+                ),
+              TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Seguir en el chat')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final offer = widget.message.offer!;
@@ -423,12 +500,97 @@ class _OfferBubbleState extends ConsumerState<_OfferBubble> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: AgroButton(label: 'Aceptar', tone: ButtonTone.lime, height: 44, onTap: () => _respond('accept')),
+                    child: AgroButton(label: 'Aceptar', tone: ButtonTone.lime, height: 44, onTap: _confirmAccept),
                   ),
                 ],
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Pantalla de confirmación antes de aceptar una oferta: resume lo que se acepta y qué pasa después.
+class _AcceptOfferSheet extends StatelessWidget {
+  const _AcceptOfferSheet({required this.conversation, required this.offer});
+  final Conversation conversation;
+  final Offer offer;
+
+  Widget _row(String label, String value, {bool big = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: AppText.muted)),
+            Text(value, style: big ? AppText.price.copyWith(fontSize: 24) : AppText.bodyStrong),
+          ],
+        ),
+      );
+
+  Widget _point(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: AppColors.forest),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: AppText.muted.copyWith(fontSize: 13))),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text('¿Aceptar esta oferta?', style: AppText.h2),
+            const SizedBox(height: 4),
+            Text(conversation.listingTitle, style: AppText.muted, maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line, width: 1.2),
+              ),
+              child: Column(
+                children: [
+                  _row('Precio', '${formatMoney(offer.amount)} ${conversation.priceSuffix}'),
+                  _row('Cantidad', offer.quantity.toStringAsFixed(0)),
+                  const Divider(color: AppColors.line, height: 14),
+                  _row('Total', formatMoney(offer.total), big: true),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _point(Icons.handshake_outlined, 'Se crea una operación con ${conversation.counterpart} y ya no se puede cambiar el precio ni la cantidad.'),
+            _point(Icons.pin_outlined, 'Se genera un PIN de entrega para confirmar que la mercancía llegó.'),
+            _point(Icons.info_outline_rounded, 'Si después no se concreta, la operación se puede cancelar indicando el motivo.'),
+            const SizedBox(height: 10),
+            AgroButton(
+              label: 'Sí, aceptar oferta',
+              icon: Icons.check_rounded,
+              tone: ButtonTone.lime,
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: 8),
+            AgroButton(label: 'Volver', tone: ButtonTone.light, onTap: () => Navigator.of(context).pop(false)),
+          ],
+        ),
       ),
     );
   }
