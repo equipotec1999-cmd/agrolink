@@ -13,7 +13,7 @@ import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/agrolink_logo.dart';
 import '../../../shared/widgets/motion.dart';
 import '../application/auth_controller.dart';
-import '../data/auth_repository.dart' show TwoFactorRequired;
+import '../data/auth_repository.dart' show ContactVerificationRequired, TwoFactorRequired;
 import 'auth_widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -77,6 +77,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on TwoFactorRequired catch (e) {
       if (!mounted) return;
       context.push('/two-factor', extra: e.challengeToken);
+    } on ContactVerificationRequired catch (v) {
+      if (!mounted) return;
+      showAgroSnack(context, 'Confirma tu correo: te mandamos un código.', emoji: '✉️');
+      context.push('/verify-contact', extra: {'destination': v.destination, 'channel': v.channel});
     } on ApiException catch (e) {
       if (!mounted) return;
       showAgroSnack(context, e.message, emoji: '⚠️');

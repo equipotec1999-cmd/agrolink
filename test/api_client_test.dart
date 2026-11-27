@@ -129,6 +129,20 @@ void main() {
       expect(storage.token, isNull);
     });
 
+    test('correo sin confirmar lanza ContactVerificationRequired y NO guarda token', () async {
+      final api = clientWith(MockClient((_) async => jsonResponse({
+            'requires_verification': true,
+            'verification': {'channel': 'email', 'destination': 'ana@x.com'},
+          })));
+      final repo = ApiAuthRepository(api, storage);
+
+      await expectLater(
+        repo.login('Ana@X.com', 'Secreta123'),
+        throwsA(isA<ContactVerificationRequired>().having((e) => e.destination, 'destination', 'ana@x.com')),
+      );
+      expect(storage.token, isNull);
+    });
+
     test('completar la verificación manda el token pendiente y guarda el completo', () async {
       late http.Request seen;
       final api = clientWith(MockClient((req) async {

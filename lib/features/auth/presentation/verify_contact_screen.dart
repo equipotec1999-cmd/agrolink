@@ -100,7 +100,11 @@ class _VerifyContactScreenState extends ConsumerState<VerifyContactScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleIconButton(icon: Icons.arrow_back_rounded, onTap: () => context.pop()),
+              CircleIconButton(
+                icon: Icons.arrow_back_rounded,
+                // Desde el registro se llega con go(): sin pantalla atrás, regresa al login.
+                onTap: () => context.canPop() ? context.pop() : context.go('/login'),
+              ),
               const SizedBox(height: 22),
               const FadeSlideIn(child: Text('Confirma tu cuenta', style: AppText.h1)),
               const SizedBox(height: 6),
