@@ -12,6 +12,7 @@ import '../../../shared/widgets/motion.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../legal/presentation/legal_screens.dart';
 import '../data/account_repository.dart';
+import '../domain/app_releases.dart';
 
 /// Configuración: datos de la cuenta, contraseña, avisos del teléfono y cierre de sesión.
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -194,13 +195,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _Tile(
               icon: Icons.info_outline_rounded,
               label: 'AgroLink',
-              detail: 'El mercado del campo · versión 0.1.0',
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'AgroLink',
-                applicationVersion: '0.1.0',
-                children: const [Text('Compra, vende y negocia productos del campo en México.')],
-              ),
+              detail: 'Versión $currentAppVersion · historial de versiones',
+              onTap: () => context.push('/about'),
             ),
             _Tile(
               icon: Icons.logout_rounded,

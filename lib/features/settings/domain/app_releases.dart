@@ -1,0 +1,112 @@
+/// Historial de versiones de AgroLink (la más reciente primero).
+/// Al sacar una versión nueva: agrégala arriba y sube `version:` en pubspec.yaml.
+class AppRelease {
+  const AppRelease({required this.version, required this.date, required this.title, required this.changes});
+
+  final String version;
+  final String date;
+  final String title;
+  final List<String> changes;
+}
+
+const appReleases = <AppRelease>[
+  AppRelease(
+    version: '1.0.0',
+    date: '27 nov 2026',
+    title: 'Versión completa',
+    changes: [
+      'Confirmar el correo con un código al crear la cuenta; correos con el diseño de AgroLink',
+      'Mis borradores: se guardan en el teléfono y vencen a los 7 días',
+      'Editar publicación: agregar, quitar y elegir portada de fotos',
+      'Reactivar publicaciones archivadas (pasan a revisión); editar título o descripción también',
+      'Documentos reales en las publicaciones, visibles para compradores',
+      'Aviso de felicitación al verificar la cuenta y motivo al rechazarla',
+      'Inicio muestra tu ubicación real y se actualiza al moverte',
+      'Ofertas por turno, confirmación al aceptar y acceso a la operación y PIN desde el chat',
+      'Equipo de moderación administrado por el dueño de AgroLink',
+    ],
+  ),
+  AppRelease(
+    version: '0.7.0',
+    date: '27 nov 2026',
+    title: 'Confianza y rendimiento',
+    changes: [
+      'Ubicación compartida en el chat',
+      'Disputas de operaciones',
+      'Aviso de privacidad, términos y eliminar cuenta',
+      'Símbolos propios de la marca en lugar de emojis',
+      'App más fluida y sin desbordes en pantalla',
+    ],
+  ),
+  AppRelease(
+    version: '0.6.0',
+    date: '26 nov 2026',
+    title: 'Entregas seguras',
+    changes: [
+      'Entrega confirmada con PIN',
+      'Cancelar compra con motivo',
+      'Moderación de cuentas: advertir, sancionar o eliminar',
+      'Reputación del vendedor con reseñas',
+      'Publicar sin datos repetidos y con reglas por categoría',
+    ],
+  ),
+  AppRelease(
+    version: '0.5.0',
+    date: '15 nov 2026',
+    title: 'Operaciones',
+    changes: [
+      'Seguimiento de pago y entrega',
+      'Calificaciones después de comprar',
+      'Vista previa de publicaciones en revisión',
+      'Feed por páginas y búsqueda más rápida',
+    ],
+  ),
+  AppRelease(
+    version: '0.4.0',
+    date: '22 oct 2026',
+    title: 'Nueva apariencia',
+    changes: [
+      'Recuperar contraseña con código',
+      'Paleta oscura',
+      'Estado, municipio y CP con el GPS al publicar',
+    ],
+  ),
+  AppRelease(
+    version: '0.3.0',
+    date: '7 oct 2026',
+    title: 'Lista para producción',
+    changes: [
+      'Verificación de vendedor',
+      'Perfil editable con cifras reales',
+      'Registro por correo',
+      'Reportar vendedores y usuarios; moderación previa al publicar',
+      'API en línea en Render',
+    ],
+  ),
+  AppRelease(
+    version: '0.2.0',
+    date: '6 oct 2026',
+    title: 'Chat y moderación',
+    changes: [
+      'Favoritos',
+      'Chat y ofertas',
+      'Mis compras y ventas',
+      'Notificaciones y avisos push',
+      'Verificación en dos pasos',
+      'Búsquedas guardadas',
+      'Configuración',
+    ],
+  ),
+  AppRelease(
+    version: '0.1.0',
+    date: '28 sep 2026',
+    title: 'Primera versión',
+    changes: [
+      'Diseño rústico y logo oficial',
+      'Publicaciones de animales, apicultura y agricultura',
+      'Conexión a la API de AgroLink',
+    ],
+  ),
+];
+
+String get currentAppVersion => appReleases.first.version;
