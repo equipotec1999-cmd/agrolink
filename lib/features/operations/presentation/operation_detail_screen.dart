@@ -226,7 +226,9 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
                 children: [
                   CircleIconButton(icon: Icons.arrow_back_rounded, background: AppColors.cream, onTap: () => context.pop()),
                   const SizedBox(width: 12),
-                  Text('Operación #${widget.operationId}', style: AppText.h1),
+                  Expanded(
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Operación #${widget.operationId}', style: AppText.h1)),
+                  ),
                 ],
               ),
             ),

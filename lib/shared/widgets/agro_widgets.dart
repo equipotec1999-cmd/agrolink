@@ -44,7 +44,8 @@ class AgroButton extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
         height: height,
         width: expand ? double.infinity : null,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        // Botones bajos (en tarjetas, varios por fila) llevan menos margen lateral.
+        padding: EdgeInsets.symmetric(horizontal: height < 50 ? 10 : 22),
         // Rústico/minimalista: plano, sin sombra, esquina moderada.
         decoration: BoxDecoration(
           color: disabled ? bg.withValues(alpha: 0.35) : bg,
@@ -61,10 +62,21 @@ class AgroButton extends StatelessWidget {
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.6, color: fg),
               )
-            else ...[
-              if (icon != null) ...[Icon(icon, color: fg, size: 20), const SizedBox(width: 10)],
-              Text(label, style: AppText.title.copyWith(color: fg)),
-            ],
+            else
+              // Si no cabe (pantalla angosta, varios botones en fila) el contenido se encoge
+              // en lugar de desbordarse.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[Icon(icon, color: fg, size: 20), const SizedBox(width: 8)],
+                      Text(label, style: AppText.title.copyWith(color: fg), maxLines: 1),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       ),

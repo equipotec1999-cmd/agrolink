@@ -76,7 +76,9 @@ class _EditListingScreenState extends ConsumerState<EditListingScreen> {
               children: [
                 CircleIconButton(icon: Icons.arrow_back_rounded, background: AppColors.cream, onTap: () => context.pop()),
                 const SizedBox(width: 12),
-                const Text('Editar publicación', style: AppText.h1),
+                Expanded(
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Editar publicación', style: AppText.h1)),
+                ),
               ],
             ),
             const SizedBox(height: 20),

@@ -32,7 +32,9 @@ class OperationsScreen extends ConsumerWidget {
                 children: [
                   CircleIconButton(icon: Icons.arrow_back_rounded, background: AppColors.cream, onTap: () => context.pop()),
                   const SizedBox(width: 12),
-                  Text(buying ? 'Mis compras' : 'Mis ventas', style: AppText.h1),
+                  Expanded(
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(buying ? 'Mis compras' : 'Mis ventas', style: AppText.h1)),
+                  ),
                 ],
               ),
             ),
