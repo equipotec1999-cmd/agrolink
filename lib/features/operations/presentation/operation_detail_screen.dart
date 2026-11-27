@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
@@ -37,37 +39,68 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
       OperationStatus.preparingDelivery => 'Estoy preparando la entrega',
       OperationStatus.inTransit => 'Marcar en camino',
       OperationStatus.delivered => 'Marcar como entregado',
-      OperationStatus.completed => 'Confirmar que lo recibí',
+      OperationStatus.completed => 'Ya lo recibí',
       OperationStatus.cancelled => buyer ? 'Cancelar compra' : 'Cancelar venta',
       _ => to.label,
     };
   }
 
-  /// Qué sigue, en una línea, para quien no tiene botón.
+  /// Qué sigue, en una línea.
   String _hint(Operation o) {
     final buyer = o.role == OperationRole.buyer;
     return switch (o.status) {
-      OperationStatus.offerAccepted => buyer ? 'Acuerda el pago con el vendedor y avisa cuando lo hagas.' : 'Esperando el pago del comprador.',
+      OperationStatus.offerAccepted =>
+        buyer ? 'Acuerda el pago con el vendedor y avisa cuando lo hagas.' : 'Esperando el pago del comprador. Si te paga al entregar, usa su PIN.',
       OperationStatus.pendingPayment => buyer ? 'El vendedor debe confirmar que recibió tu pago.' : '',
-      OperationStatus.paid || OperationStatus.preparingDelivery || OperationStatus.inTransit =>
-        buyer ? 'El vendedor está preparando la entrega.' : '',
+      OperationStatus.paid || OperationStatus.preparingDelivery || OperationStatus.inTransit => buyer
+          ? 'Cuando tengas el producto, dale tu PIN al vendedor.'
+          : 'Al entregar, pide al comprador su PIN de 4 dígitos.',
       OperationStatus.delivered => buyer ? '' : 'Esperando que el comprador confirme la recepción.',
-      OperationStatus.completed => 'Operación cerrada.',
+      OperationStatus.completed => 'Entrega confirmada. Operación cerrada.',
       OperationStatus.cancelled => 'Esta operación se canceló.',
       _ => '',
     };
   }
 
+  String _msg(Object e) => e is ApiException ? e.message : '$e';
+
+  /// Pide el motivo de la cancelación (obligatorio en el servidor).
+  Future<String?> _askReason(Operation o) {
+    final buyer = o.role == OperationRole.buyer;
+    final presets = buyer
+        ? const ['Ya no lo necesito', 'Encontré otra opción', 'El vendedor no responde', 'Cambió el precio o la cantidad']
+        : const ['Ya no tengo el producto', 'El comprador no pagó', 'El comprador no responde', 'No puedo entregar a tiempo'];
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _CancelSheet(
+        title: buyer ? 'Cancelar compra' : 'Cancelar venta',
+        warning: o.status == OperationStatus.paid || o.status == OperationStatus.preparingDelivery
+            ? 'Ya confirmaste el pago: al cancelar debes devolver el dinero al comprador.'
+            : 'Se avisará a ${o.counterpart}. No se puede deshacer.',
+        presets: presets,
+      ),
+    );
+  }
+
   Future<void> _go(Operation o, OperationStatus to) async {
+    String? reason;
     if (to == OperationStatus.cancelled) {
+      reason = await _askReason(o);
+      if (reason == null) return;
+    }
+    if (to == OperationStatus.completed && o.role == OperationRole.buyer) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('¿Cancelar la operación?'),
-          content: const Text('Esto no se puede deshacer y se avisará a la otra persona.'),
+          title: const Text('¿Ya tienes el producto?'),
+          content: const Text('Confirma solo si ya lo recibiste completo. Se cerrará la operación. '
+              'Si el vendedor está contigo, mejor dale tu PIN.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Volver')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sí, cancelar')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Todavía no')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sí, lo recibí')),
           ],
         ),
       );
@@ -75,12 +108,45 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
     }
     setState(() => _busy = true);
     try {
-      await ref.read(operationsRepositoryProvider).transition(o.id, to);
-      ref.invalidate(operationDetailProvider(o.id));
-      ref.invalidate(operationsProvider);
+      await ref.read(operationsRepositoryProvider).transition(o.id, to, reason: reason);
+      _refresh(o.id);
       if (mounted) showAgroSnack(context, 'Listo: ${to.label.toLowerCase()}');
     } catch (e) {
-      if (mounted) showAgroSnack(context, '$e', emoji: '⚠️');
+      if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _refresh(String id) {
+    ref.invalidate(operationDetailProvider(id));
+    ref.invalidate(operationsProvider);
+  }
+
+  /// Vendedor: escribe el PIN del comprador para confirmar la entrega.
+  Future<void> _deliver(Operation o) async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _PinSheet(operation: o),
+    );
+    if (done == true) {
+      _refresh(o.id);
+      if (mounted) showAgroSnack(context, 'Entrega confirmada');
+    }
+  }
+
+  /// Comprador: genera otro PIN (si lo compartió antes de tiempo o se bloqueó).
+  Future<void> _newPin(Operation o) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(operationsRepositoryProvider).regeneratePin(o.id);
+      _refresh(o.id);
+      if (mounted) showAgroSnack(context, 'PIN nuevo generado');
+    } catch (e) {
+      if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -137,7 +203,7 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
   Widget _body(Operation o) {
     final qty = o.quantity.toStringAsFixed(o.quantity == o.quantity.roundToDouble() ? 0 : 2);
     final who = o.role == OperationRole.buyer ? 'Vendedor' : 'Comprador';
-    final cancel = o.actions.where((a) => a == OperationStatus.cancelled).firstOrNull;
+    final cancel = o.canCancel ? OperationStatus.cancelled : null;
     final forward = o.actions.where((a) => a != OperationStatus.cancelled).toList();
     final hint = _hint(o);
 
@@ -177,17 +243,45 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        if (o.deliveryPin != null) ...[
+          _PinCard(pin: o.deliveryPin!, locked: o.pinLocked, busy: _busy, onRegenerate: () => _newPin(o)),
+          const SizedBox(height: 12),
+        ],
+        if (o.canDeliver) ...[
+          AgroButton(
+            label: 'Confirmar entrega con PIN',
+            icon: Icons.pin_outlined,
+            tone: ButtonTone.lime,
+            onTap: _busy ? null : () => _deliver(o),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (o.status == OperationStatus.cancelled && (o.cancelReason ?? '').isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.danger.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text('Motivo de cancelación: ${o.cancelReason}', style: AppText.bodyText),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (hint.isNotEmpty && (forward.isNotEmpty || o.canDeliver)) ...[
+          Text(hint, style: AppText.muted.copyWith(fontSize: 12)),
+          const SizedBox(height: 8),
+        ],
         if (forward.isNotEmpty)
           for (final to in forward) ...[
             AgroButton(
               label: _label(o, to),
-              tone: ButtonTone.lime,
+              tone: to == OperationStatus.completed ? ButtonTone.light : ButtonTone.lime,
               loading: _busy,
               onTap: _busy ? null : () => _go(o, to),
             ),
             const SizedBox(height: 8),
           ]
-        else if (hint.isNotEmpty)
+        else if (hint.isNotEmpty && !o.canDeliver)
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
@@ -221,6 +315,228 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
       ],
     );
   }
+}
+
+/// PIN de entrega que ve el comprador (como el código de DiDi).
+class _PinCard extends StatelessWidget {
+  const _PinCard({required this.pin, required this.locked, required this.busy, required this.onRegenerate});
+  final String pin;
+  final bool locked;
+  final bool busy;
+  final VoidCallback onRegenerate;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: locked ? AppColors.danger : AppColors.forest, width: 1.4),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.leaf),
+                const SizedBox(width: 8),
+                Text('Tu PIN de entrega', style: AppText.bodyStrong),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final d in pin.split(''))
+                  Container(
+                    width: 52,
+                    height: 62,
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.cream,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Text(d, style: AppText.h1.copyWith(fontSize: 30, letterSpacing: 0)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              locked
+                  ? 'El vendedor falló el PIN varias veces y se bloqueó. Genera uno nuevo.'
+                  : 'Dáselo al vendedor solo cuando tengas el producto en tus manos. No lo compartas antes.',
+              textAlign: TextAlign.center,
+              style: AppText.muted.copyWith(fontSize: 12, color: locked ? AppColors.danger : null),
+            ),
+            TextButton.icon(
+              onPressed: busy ? null : onRegenerate,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Generar PIN nuevo'),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Vendedor: captura del PIN de 4 dígitos.
+class _PinSheet extends ConsumerStatefulWidget {
+  const _PinSheet({required this.operation});
+  final Operation operation;
+
+  @override
+  ConsumerState<_PinSheet> createState() => _PinSheetState();
+}
+
+class _PinSheetState extends ConsumerState<_PinSheet> {
+  final _pin = TextEditingController();
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref.read(operationsRepositoryProvider).deliver(widget.operation.id, _pin.text);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e is ApiException ? e.message : '$e');
+        _pin.clear();
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _pin.text.length == 4;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Confirmar entrega', style: AppText.h2),
+          const SizedBox(height: 6),
+          Text('Pide a ${widget.operation.counterpart} su PIN de 4 dígitos y escríbelo aquí.', style: AppText.muted),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _pin,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            maxLength: 4,
+            obscureText: false,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            style: AppText.h1.copyWith(fontSize: 34, letterSpacing: 18),
+            decoration: const InputDecoration(hintText: '••••', counterText: ''),
+            onChanged: (v) {
+              setState(() {});
+              if (v.length == 4 && !_sending) _send();
+            },
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error!, style: AppText.muted.copyWith(color: AppColors.danger)),
+            ),
+          const SizedBox(height: 16),
+          AgroButton(
+            label: 'Confirmar entrega',
+            icon: Icons.check_rounded,
+            tone: ButtonTone.lime,
+            loading: _sending,
+            onTap: ready && !_sending ? _send : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Motivo de cancelación: opciones rápidas o texto libre.
+class _CancelSheet extends StatefulWidget {
+  const _CancelSheet({required this.title, required this.warning, required this.presets});
+  final String title;
+  final String warning;
+  final List<String> presets;
+
+  @override
+  State<_CancelSheet> createState() => _CancelSheetState();
+}
+
+class _CancelSheetState extends State<_CancelSheet> {
+  final _other = TextEditingController();
+  String? _picked;
+
+  @override
+  void dispose() {
+    _other.dispose();
+    super.dispose();
+  }
+
+  String get _reason => (_picked ?? _other.text).trim();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.title, style: AppText.h2),
+              const SizedBox(height: 6),
+              Text(widget.warning, style: AppText.muted),
+              const SizedBox(height: 14),
+              Text('¿Por qué cancelas?', style: AppText.bodyStrong),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in widget.presets)
+                    ChoiceChip(
+                      label: Text(p),
+                      selected: _picked == p,
+                      onSelected: (on) => setState(() {
+                        _picked = on ? p : null;
+                        if (on) _other.clear();
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _other,
+                maxLength: 200,
+                decoration: const InputDecoration(hintText: 'Otro motivo'),
+                onChanged: (_) => setState(() => _picked = null),
+              ),
+              const SizedBox(height: 8),
+              AgroButton(
+                label: 'Cancelar operación',
+                icon: Icons.close_rounded,
+                onTap: _reason.length >= 3 ? () => Navigator.pop(context, _reason) : null,
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver')),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _EventRow extends StatelessWidget {

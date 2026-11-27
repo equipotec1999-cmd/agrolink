@@ -83,6 +83,11 @@ class Operation {
     this.reviewed = false,
     this.counterpartId = '',
     this.events = const [],
+    this.deliveryPin,
+    this.canDeliver = false,
+    this.pinLocked = false,
+    this.canCancel = false,
+    this.cancelReason,
   });
 
   final String id;
@@ -105,4 +110,15 @@ class Operation {
   final bool reviewed;
   final String counterpartId;
   final List<OperationEvent> events;
+
+  /// PIN de entrega (solo lo recibe el comprador mientras la operación está activa).
+  final String? deliveryPin;
+
+  /// El vendedor puede cerrar la entrega escribiendo el PIN del comprador.
+  final bool canDeliver;
+
+  /// Demasiados intentos fallidos: el comprador debe generar otro PIN.
+  final bool pinLocked;
+  final bool canCancel;
+  final String? cancelReason;
 }

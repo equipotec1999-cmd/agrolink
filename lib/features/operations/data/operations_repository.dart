@@ -6,7 +6,13 @@ import '../domain/operation.dart';
 abstract interface class OperationsRepository {
   Future<List<Operation>> mine(OperationRole role);
   Future<Operation> detail(String id);
-  Future<Operation> transition(String id, OperationStatus to);
+  Future<Operation> transition(String id, OperationStatus to, {String? reason});
+
+  /// El vendedor escribe el PIN del comprador para confirmar la entrega.
+  Future<Operation> deliver(String id, String pin);
+
+  /// El comprador genera un PIN nuevo.
+  Future<Operation> regeneratePin(String id);
 
   /// [scores] usa las claves del API (accuracy, fulfillment, communication, payment, reception).
   Future<void> review(String id, Map<String, int> scores, String? comment);
@@ -37,8 +43,23 @@ class ApiOperationsRepository implements OperationsRepository {
   }
 
   @override
-  Future<Operation> transition(String id, OperationStatus to) async {
-    final response = await _client.post('/operations/$id/transition', body: {'status': to.wire}) as Map<String, dynamic>;
+  Future<Operation> transition(String id, OperationStatus to, {String? reason}) async {
+    final response = await _client.post('/operations/$id/transition', body: {
+      'status': to.wire,
+      if (reason != null) 'reason': reason,
+    }) as Map<String, dynamic>;
+    return _fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Operation> deliver(String id, String pin) async {
+    final response = await _client.post('/operations/$id/deliver', body: {'pin': pin}) as Map<String, dynamic>;
+    return _fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Operation> regeneratePin(String id) async {
+    final response = await _client.post('/operations/$id/pin') as Map<String, dynamic>;
     return _fromJson(response['data'] as Map<String, dynamic>);
   }
 
@@ -71,6 +92,11 @@ class ApiOperationsRepository implements OperationsRepository {
       actions: ((json['actions'] as List<dynamic>?) ?? const []).map((a) => OperationStatus.fromWire('$a')).toList(),
       canReview: json['can_review'] == true,
       reviewed: json['reviewed'] == true,
+      deliveryPin: json['delivery_pin'] as String?,
+      canDeliver: json['can_deliver'] == true,
+      pinLocked: json['pin_locked'] == true,
+      canCancel: json['can_cancel'] == true,
+      cancelReason: json['cancel_reason'] as String?,
       events: ((json['events'] as List<dynamic>?) ?? const []).map((raw) {
         final e = raw as Map<String, dynamic>;
         return OperationEvent(

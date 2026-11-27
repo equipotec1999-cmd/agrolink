@@ -94,7 +94,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 delay: const Duration(milliseconds: 60),
                 child: Text(
                   _sent
-                      ? 'Escribe el código de 6 dígitos que te enviamos y una contraseña nueva.'
+                      ? 'Escribe el código de 6 dígitos que te enviamos y una contraseña nueva. Si no llega en un minuto, revisa Spam.'
                       : 'Te mandamos un código al correo para cambiar la contraseña.',
                   style: AppText.muted,
                 ),
