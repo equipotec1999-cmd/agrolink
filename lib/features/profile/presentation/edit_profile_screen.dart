@@ -166,7 +166,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         CircleAvatar(
                           radius: 54,
                           backgroundColor: AppColors.lime,
-                          backgroundImage: avatar != null && avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                          backgroundImage: avatar != null && avatar.isNotEmpty ? ResizeImage(NetworkImage(avatar), width: 320) : null,
                           child: avatar == null || avatar.isEmpty
                               ? Text(
                                   (user?.name.isNotEmpty == true ? user!.name : '?').substring(0, 1).toUpperCase(),

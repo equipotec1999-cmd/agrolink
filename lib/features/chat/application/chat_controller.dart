@@ -1,11 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/application/auth_controller.dart';
 import '../../listings/domain/listing.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat.dart';
+import '../../../core/utils/poller.dart';
 
 class ChatState {
   const ChatState({this.conversations = const [], this.loading = false, this.error});
@@ -41,8 +40,8 @@ class ChatController extends Notifier<ChatState> {
     final user = ref.watch(authProvider);
     if (user == null) return const ChatState();
 
-    final timer = Timer.periodic(_inboxEvery, (_) => refresh());
-    ref.onDispose(timer.cancel);
+    final poller = Poller(_inboxEvery, refresh);
+    ref.onDispose(poller.cancel);
     Future.microtask(() => refresh(initial: true));
     return const ChatState(loading: true);
   }

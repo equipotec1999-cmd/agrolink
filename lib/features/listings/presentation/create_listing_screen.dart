@@ -1081,7 +1081,7 @@ class _MediaStep extends ConsumerWidget {
                     Positioned.fill(
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
-                        child: Image.file(File(draft.photos[i]), fit: BoxFit.cover),
+                        child: Image.file(File(draft.photos[i]), fit: BoxFit.cover, cacheWidth: 480),
                       ),
                     ),
                     if (i == 0)
@@ -1413,6 +1413,7 @@ class _DraftPreviewCard extends ConsumerWidget {
                 : Image.file(
                     File(draft.photos.first),
                     fit: BoxFit.cover,
+                    cacheWidth: 1200,
                     errorBuilder: (context, error, stack) => art,
                   ),
           ),

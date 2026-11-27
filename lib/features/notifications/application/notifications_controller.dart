@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/application/auth_controller.dart';
 import '../data/notifications_repository.dart';
 import '../domain/app_notification.dart';
+import '../../../core/utils/poller.dart';
 
 class NotificationsState {
   const NotificationsState({this.items = const [], this.unread = 0, this.loading = false, this.error});
@@ -21,8 +20,8 @@ class NotificationsController extends Notifier<NotificationsState> {
   @override
   NotificationsState build() {
     if (ref.watch(authProvider) == null) return const NotificationsState();
-    final timer = Timer.periodic(const Duration(seconds: 30), (_) => refresh());
-    ref.onDispose(timer.cancel);
+    final poller = Poller(const Duration(seconds: 30), refresh);
+    ref.onDispose(poller.cancel);
     Future.microtask(() => refresh(initial: true));
     return const NotificationsState(loading: true);
   }

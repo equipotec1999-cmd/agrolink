@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +14,7 @@ import '../../moderation/presentation/report_sheet.dart';
 import '../application/chat_controller.dart';
 import '../domain/chat.dart';
 import 'offer_sheet.dart';
+import '../../../core/utils/poller.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, required this.conversationId});
@@ -48,7 +47,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   final _input = TextEditingController();
   late final ChatController _chat = ref.read(chatProvider.notifier);
-  Timer? _poll;
+  Poller? _poll;
   bool _firstLoadFailed = false;
 
   @override
@@ -58,7 +57,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     Future.microtask(_firstLoad);
     // Polling: pide solo los mensajes nuevos (after_id) y, de paso, el servidor
     // marca como leídos los de la otra persona.
-    _poll = Timer.periodic(_pollEvery, (_) => _chat.loadMessages(widget.conversationId));
+    _poll = Poller(_pollEvery, () => _chat.loadMessages(widget.conversationId));
   }
 
   Future<void> _firstLoad() async {
