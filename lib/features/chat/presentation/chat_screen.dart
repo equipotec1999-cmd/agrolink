@@ -95,10 +95,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     final messages = c.messages.reversed.toList();
 
+    // Una oferta por turno: si hay una abierta, nadie hace otra hasta que se responda.
+    final now = DateTime.now();
+    final openOffer = messages.where((m) =>
+        m.offer != null &&
+        m.offer!.status.isOpen &&
+        (m.offer!.expiresAt == null || m.offer!.expiresAt!.isAfter(now))).firstOrNull;
+    final offerBlock = openOffer == null
+        ? null
+        : openOffer.mine
+            ? 'Ya hiciste una oferta. Espera a que la acepten o la rechacen (o cancélala) para hacer otra.'
+            : 'Tienes una oferta por responder. Acéptala o recházala antes de hacer otra.';
+    // La operación más reciente que salió de una oferta aceptada en este chat.
+    final operationId = messages.map((m) => m.offer?.operationId).whereType<String>().firstOrNull;
+
     return Scaffold(
       body: Column(
         children: [
           _ChatHeader(conversation: c, onReport: () => _reportUser(c)),
+          if (operationId != null) _OperationBanner(operationId: operationId),
           Expanded(
             child: !c.messagesLoaded
                 ? (_firstLoadFailed
@@ -139,7 +154,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           _Composer(
             controller: _input,
             onSend: _send,
-            onOffer: () => showOfferSheet(context, c),
+            offerBlocked: offerBlock != null,
+            onOffer: () => offerBlock != null
+                ? showAgroSnack(context, offerBlock, emoji: '⏳')
+                : showOfferSheet(context, c),
             onLocation: () => showLocationSheet(context, c),
           ),
         ],
@@ -377,10 +395,13 @@ class _OfferBubbleState extends ConsumerState<_OfferBubble> {
             style: AppText.muted.copyWith(fontSize: 12, color: dark ? Colors.white60 : AppColors.muted),
           ),
           if (status == OfferStatus.accepted && offer.operationId != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Operación #${offer.operationId} creada',
-              style: AppText.label.copyWith(color: dark ? AppColors.lime : AppColors.forest, fontSize: 12),
+            const SizedBox(height: 12),
+            AgroButton(
+              label: 'Ver operación y PIN',
+              icon: Icons.handshake_outlined,
+              tone: ButtonTone.lime,
+              height: 42,
+              onTap: () => context.push('/operations/${offer.operationId}'),
             ),
           ],
           if (status.isOpen) ...[
@@ -413,8 +434,56 @@ class _OfferBubbleState extends ConsumerState<_OfferBubble> {
   }
 }
 
+/// Acceso directo a la operación (estado, pago y PIN de entrega) desde el mismo chat.
+class _OperationBanner extends StatelessWidget {
+  const _OperationBanner({required this.operationId});
+  final String operationId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      child: Pressable(
+        scale: 0.98,
+        onTap: () => context.push('/operations/$operationId'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.lime,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.handshake_outlined, color: AppColors.ink, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Operación #$operationId · ver estado y PIN de entrega',
+                  style: const TextStyle(fontFamily: AppText.body, fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.arrow_forward_rounded, color: AppColors.ink, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Composer extends StatelessWidget {
-  const _Composer({required this.controller, required this.onSend, required this.onOffer, required this.onLocation});
+  const _Composer({
+    required this.controller,
+    required this.onSend,
+    required this.onOffer,
+    required this.onLocation,
+    this.offerBlocked = false,
+  });
+
+  /// Hay una oferta abierta: el botón se ve apagado y al tocarlo explica por qué.
+  final bool offerBlocked;
 
   final TextEditingController controller;
   final VoidCallback onSend;
@@ -434,7 +503,9 @@ class _Composer extends StatelessWidget {
               Pressable(
                 scale: 0.88,
                 onTap: onOffer,
-                child: Container(
+                child: Opacity(
+                  opacity: offerBlocked ? 0.45 : 1,
+                  child: Container(
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(18)),
@@ -445,6 +516,7 @@ class _Composer extends StatelessWidget {
                       Text('Oferta', style: TextStyle(fontFamily: AppText.body, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink)),
                     ],
                   ),
+                ),
                 ),
               ),
               const SizedBox(width: 8),
