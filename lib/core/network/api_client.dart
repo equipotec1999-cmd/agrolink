@@ -126,6 +126,28 @@ class ApiClient {
     return _decode(response);
   }
 
+  /// Sube un archivo ya leído en memoria (p. ej. un documento elegido con file_picker).
+  Future<dynamic> postMultipartBytes(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    Map<String, String> fields = const {},
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'));
+    final headers = await _headers();
+    headers.remove('Content-Type');
+    request.headers.addAll(headers);
+    request.fields.addAll(fields);
+    request.files.add(http.MultipartFile.fromBytes(fieldName, bytes, filename: filename));
+
+    final response = await _send(
+      () async => http.Response.fromStream(await _client.send(request)),
+      timeout: _uploadTimeout,
+    );
+    return _decode(response);
+  }
+
   /// Varios campos y archivos en una sola petición multipart (p. ej. documentos de verificación).
   Future<dynamic> postMultipartForm(
     String path, {

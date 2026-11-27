@@ -1,7 +1,33 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../listings/domain/listing_draft.dart' show DraftDocument;
+
 import '../../../core/network/api_client.dart';
 import '../../auth/application/auth_controller.dart';
+
+/// Documento ya subido a una publicación propia.
+class MyListingDoc {
+  const MyListingDoc({required this.id, required this.name, required this.status, this.url});
+  final String id;
+  final String name;
+  final String status; // pendiente, verified, rechazada, vencida, not_applicable
+  final String? url;
+
+  String get statusLabel => switch (status) {
+        'verified' => 'Verificado',
+        'rechazada' => 'Rechazado',
+        'vencida' => 'Vencido',
+        'not_applicable' => 'No aplica',
+        _ => 'Pendiente',
+      };
+
+  factory MyListingDoc.fromJson(Map<String, dynamic> j) => MyListingDoc(
+        id: '${j['id']}',
+        name: j['name'] as String? ?? 'Documento',
+        status: j['status'] as String? ?? 'pendiente',
+        url: j['url'] as String?,
+      );
+}
 
 /// Una publicación propia, con lo necesario para gestionarla (estado, motivo de moderación…).
 class MyListing {
@@ -16,6 +42,7 @@ class MyListing {
     required this.status,
     this.moderationNote,
     this.coverUrl,
+    this.documents = const [],
   });
 
   final String id;
@@ -30,11 +57,15 @@ class MyListing {
   final String status;
   final String? moderationNote;
   final String? coverUrl;
+  final List<MyListingDoc> documents;
 
   /// Visible para los compradores. Cualquier otro estado se abre como vista previa.
   bool get isPublic => status == 'publicada';
 
   bool get canResubmit => status == 'rechazada' || status == 'suspended';
+
+  /// Archivada o vencida: se puede reactivar, pero vuelve a pasar por revisión.
+  bool get canReactivate => status == 'archivada' || status == 'vencida';
   bool get canPublish => status == 'borrador';
   bool get canArchive => const {'publicada', 'en_revision', 'rechazada', 'suspended', 'vencida'}.contains(status);
 
@@ -64,6 +95,9 @@ class MyListing {
       status: json['status'] as String? ?? '',
       moderationNote: note == null || note.trim().isEmpty ? null : note.trim(),
       coverUrl: media.isEmpty ? null : (media.first as Map<String, dynamic>)['url'] as String?,
+      documents: (json['documents'] as List<dynamic>? ?? const [])
+          .map((d) => MyListingDoc.fromJson(d as Map<String, dynamic>))
+          .toList(),
     );
   }
 }
@@ -74,7 +108,10 @@ abstract interface class MyListingsRepository {
   Future<void> publish(String id);
   Future<void> archive(String id);
   Future<void> delete(String id);
-  Future<void> update(String id, {String? title, String? description, double? price, double? quantity, bool? negotiable});
+  /// Guarda los cambios. Devuelve true si la publicación regresó a revisión (cambió título o descripción).
+  Future<bool> update(String id, {String? title, String? description, double? price, double? quantity, bool? negotiable});
+  Future<MyListingDoc> uploadDocument(String id, DraftDocument doc);
+  Future<void> deleteDocument(String id, String docId);
 }
 
 final myListingsRepositoryProvider = Provider<MyListingsRepository>(
@@ -111,14 +148,25 @@ class ApiMyListingsRepository implements MyListingsRepository {
   Future<void> delete(String id) async => _client.delete('/listings/$id');
 
   @override
-  Future<void> update(String id,
+  Future<bool> update(String id,
       {String? title, String? description, double? price, double? quantity, bool? negotiable}) async {
-    await _client.patch('/listings/$id', body: {
+    final r = await _client.patch('/listings/$id', body: {
       if (title != null) 'title': title,
       if (description != null) 'description': description,
       if (price != null) 'price': price,
       if (quantity != null) 'quantity': quantity,
       if (negotiable != null) 'negotiable': negotiable,
     });
+    return r is Map<String, dynamic> && r['sent_to_review'] == true;
   }
+
+  @override
+  Future<MyListingDoc> uploadDocument(String id, DraftDocument doc) async {
+    final r = await _client.postMultipartBytes('/listings/$id/documents',
+        fieldName: 'document', bytes: doc.bytes, filename: doc.name) as Map<String, dynamic>;
+    return MyListingDoc.fromJson(r['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> deleteDocument(String id, String docId) async => _client.delete('/listings/$id/documents/$docId');
 }

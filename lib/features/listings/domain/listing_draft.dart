@@ -1,5 +1,14 @@
+import 'dart:typed_data';
+
 import '../../catalog/domain/catalog.dart';
 import 'listing_rules.dart';
+
+/// Documento elegido en el teléfono, todavía sin subir (se sube al publicar).
+class DraftDocument {
+  const DraftDocument({required this.name, required this.bytes});
+  final String name;
+  final Uint8List bytes;
+}
 
 /// Borrador de publicación. Se guarda como `draft` en backend y solo pasa a
 /// `pending_review` cuando la completitud de campos obligatorios es 100%.
@@ -20,7 +29,7 @@ class ListingDraft {
     this.state = 'Yucatán',
     this.municipality = '',
     this.postalCode = '',
-    this.documents = 0,
+    this.documents = const [],
     this.lat,
     this.lng,
     this.quantityInTons = false,
@@ -49,7 +58,7 @@ class ListingDraft {
   final String state;
   final String municipality;
   final String postalCode;
-  final int documents;
+  final List<DraftDocument> documents;
   // Ubicación real del dispositivo (Fase 4: botón "usar mi ubicación actual").
   // Sin esto no se puede publicar — el backend exige lat/lng cuando no viene
   // de una Property ya registrada (regla del propio StoreListingRequest).
@@ -138,7 +147,7 @@ class ListingDraft {
     String? state,
     String? municipality,
     String? postalCode,
-    int? documents,
+    List<DraftDocument>? documents,
     double? lat,
     double? lng,
     bool? quantityInTons,
@@ -322,6 +331,6 @@ Completeness evaluateDraft(ListingDraft d, ProductType? type) {
     CompletenessSection('Características', attrsDone, requiredAttrs.isEmpty ? 1 : requiredAttrs.length),
     CompletenessSection('Fotografías', d.photos.isEmpty ? 0 : 1, 1),
     CompletenessSection('Ubicación', (d.municipality.trim().isEmpty || !d.hasLocation) ? 0 : 1, 1),
-    CompletenessSection('Documentación', d.documents > 0 ? 1 : 0, 1, optional: true),
+    CompletenessSection('Documentación', d.documents.isNotEmpty ? 1 : 0, 1, optional: true),
   ]);
 }

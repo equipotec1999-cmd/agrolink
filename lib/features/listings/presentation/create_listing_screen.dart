@@ -14,6 +14,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
+import '../../../shared/utils/document_picker.dart';
 import '../../../shared/widgets/category_glyphs.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../../shared/widgets/product_art.dart';
@@ -1119,29 +1120,45 @@ class _MediaStep extends ConsumerWidget {
         const SizedBox(height: 26),
         const Text('DOCUMENTACIÓN (OPCIONAL)', style: AppText.overline),
         const SizedBox(height: 10),
-        for (var i = 0; i < draft.documents; i++)
+        for (var i = 0; i < draft.documents.length; i++)
           Container(
             margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.line, width: 1.2)),
             child: Row(
               children: [
-                const Icon(Icons.description_outlined, color: AppColors.sky),
+                Icon(
+                  draft.documents[i].name.toLowerCase().endsWith('.pdf') ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                  color: AppColors.sky,
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: Text('Documento ${i + 1}.pdf', style: AppText.bodyStrong)),
+                Expanded(
+                  child: Text(draft.documents[i].name,
+                      style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
                 const StatusPill(label: 'Pendiente', color: AppColors.honey),
+                IconButton(
+                  tooltip: 'Quitar',
+                  icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.muted),
+                  onPressed: () => ctrl.removeDocument(i),
+                ),
               ],
             ),
           ),
         AgroButton(
-          label: 'Subir documento',
+          label: draft.documents.length >= 5 ? 'Máximo 5 documentos' : 'Subir documento',
           icon: Icons.upload_file_rounded,
           tone: ButtonTone.light,
-          onTap: () => ctrl.edit((d) => d.copyWith(documents: d.documents + 1)),
+          onTap: draft.documents.length >= 5
+              ? null
+              : () async {
+                  final doc = await pickListingDocument(context);
+                  if (doc != null) ctrl.addDocument(doc);
+                },
         ),
         const SizedBox(height: 8),
         Text(
-          'Todo documento queda "Pendiente" hasta que un verificador lo revise.',
+          'PDF o imagen, hasta 10 MB. Se suben al publicar y quedan "Pendiente" hasta que un verificador los revise.',
           style: AppText.muted.copyWith(fontSize: 11.5),
         ),
       ],

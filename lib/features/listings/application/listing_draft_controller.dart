@@ -31,6 +31,11 @@ class ListingDraftController extends Notifier<ListingDraft> {
   void removePhoto(int index) =>
       state = state.copyWith(photos: [...state.photos]..removeAt(index));
 
+  void addDocument(DraftDocument doc) => state = state.copyWith(documents: [...state.documents, doc]);
+
+  void removeDocument(int index) =>
+      state = state.copyWith(documents: [...state.documents]..removeAt(index));
+
   void reset() => state = const ListingDraft();
 }
 

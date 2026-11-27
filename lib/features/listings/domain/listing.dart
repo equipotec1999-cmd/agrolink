@@ -41,10 +41,14 @@ class ListingAttributeValue {
 }
 
 class ListingDocument {
-  const ListingDocument({required this.name, required this.status, this.note});
+  const ListingDocument({required this.name, required this.status, this.note, this.id, this.url});
   final String name;
   final DocumentStatus status;
   final String? note;
+  final String? id;
+
+  /// Enlace temporal para abrir el archivo; solo llega al dueño y a moderación.
+  final String? url;
 }
 
 /// Ubicación pública: solo municipio y distancia aproximada.

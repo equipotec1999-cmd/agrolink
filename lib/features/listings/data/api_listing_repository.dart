@@ -168,6 +168,16 @@ class ApiListingRepository implements ListingRepository {
       }
     }
 
+    // Documentos: igual que las fotos, si uno falla se sigue con los demás.
+    for (final doc in draft.documents) {
+      try {
+        await _client.postMultipartBytes('/listings/$listingId/documents',
+            fieldName: 'document', bytes: doc.bytes, filename: doc.name);
+      } catch (_) {
+        continue;
+      }
+    }
+
     final published = await _client.post('/listings/$listingId/publish') as Map<String, dynamic>;
     final pos = await DeviceLocation.lastKnown();
     return _fromJson(published['data'] as Map<String, dynamic>, pos);
@@ -248,8 +258,11 @@ class ApiListingRepository implements ListingRepository {
       attributes: attributes,
       documents: documentsJson
           .map((d) => ListingDocument(
-                name: (d as Map<String, dynamic>)['name'] as String,
+                id: (d as Map<String, dynamic>)['id'] == null ? null : '${d['id']}',
+                name: d['name'] as String,
                 status: _docStatusFromWire(d['status'] as String),
+                note: d['note'] as String?,
+                url: d['url'] as String?,
               ))
           .toList(),
       publishedAt: DateTime.tryParse(json['published_at'] as String? ?? '') ?? DateTime.now(),

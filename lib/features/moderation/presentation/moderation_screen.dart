@@ -111,6 +111,8 @@ class _QueueTab extends ConsumerWidget {
                       '${formatMoney(it.price)} · ${it.seller}',
                       if (it.place.isNotEmpty) it.place,
                       if (it.openReports > 0) '🚩 ${it.openReports} reporte(s) abierto(s)',
+                      if (it.pendingDocuments > 0)
+                        '📄 ${it.pendingDocuments} documento(s): revísalos en la vista previa (se verifican al aprobar)',
                       'Toca para ver la vista previa',
                     ],
                     actions: [

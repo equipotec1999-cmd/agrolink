@@ -7,6 +7,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
+import '../../../shared/utils/document_picker.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../../shared/widgets/product_art.dart';
 import '../../auth/application/auth_controller.dart';
@@ -184,6 +185,15 @@ class _DetailViewState extends ConsumerState<_DetailView> {
           return AgroButton(
             label: 'Corregir y reenviar a revisión',
             icon: Icons.send_rounded,
+            tone: ButtonTone.lime,
+            loading: _busy,
+            onTap: () => _ownerAction(resubmit: true),
+          );
+        case ListingStatus.archived:
+        case ListingStatus.expired:
+          return AgroButton(
+            label: 'Reactivar (pasa a revisión)',
+            icon: Icons.restart_alt_rounded,
             tone: ButtonTone.lime,
             loading: _busy,
             onTap: () => _ownerAction(resubmit: true),
@@ -815,12 +825,19 @@ class _Documents extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(d.name, style: AppText.bodyStrong),
+                          Text(d.name, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
                           if (d.note != null) Text(d.note!, style: AppText.muted.copyWith(fontSize: 11.5)),
                         ],
                       ),
                     ),
                     StatusPill(label: label, color: color),
+                    // Solo el dueño y moderación reciben el enlace para abrir el archivo.
+                    if (d.url != null)
+                      IconButton(
+                        tooltip: 'Abrir documento',
+                        icon: const Icon(Icons.open_in_new_rounded, size: 20, color: AppColors.forest),
+                        onPressed: () => openDocumentUrl(context, d.url!),
+                      ),
                   ],
                 ),
               );

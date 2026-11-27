@@ -24,6 +24,7 @@ class QueueItem {
     required this.place,
     required this.openReports,
     this.coverUrl,
+    this.pendingDocuments = 0,
   });
 
   final String id;
@@ -33,6 +34,9 @@ class QueueItem {
   final String place;
   final int openReports;
   final String? coverUrl;
+
+  /// Documentos que subió el vendedor y aún no se revisan (se verifican al aprobar).
+  final int pendingDocuments;
 }
 
 class ReportItem {
@@ -157,6 +161,9 @@ class ApiModerationRepository implements ModerationRepository {
         place: place,
         openReports: int.tryParse('${json['open_reports']}') ?? 0,
         coverUrl: media.isEmpty ? null : (media.first as Map<String, dynamic>)['url'] as String?,
+        pendingDocuments: (json['documents'] as List<dynamic>? ?? const [])
+            .where((d) => (d as Map<String, dynamic>)['status'] == 'pendiente')
+            .length,
       );
     }).toList();
   }

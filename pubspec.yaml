@@ -37,6 +37,8 @@ dependencies:
   geolocator: ^13.0.1
   # Abrir en Google Maps la ubicación compartida en el chat y los textos legales.
   url_launcher: ^6.3.1
+  # Elegir documentos (PDF o imagen) para una publicación.
+  file_picker: ^13.3.2
 
 dev_dependencies:
   flutter_test:

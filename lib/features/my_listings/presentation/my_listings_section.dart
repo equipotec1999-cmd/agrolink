@@ -193,6 +193,16 @@ class _MyListingCard extends ConsumerWidget {
               onTap: () => _run(context, ref, () => repo.resubmit(item.id), 'Enviada a revisión'),
             ),
           ],
+          if (item.canReactivate) ...[
+            const SizedBox(height: 10),
+            AgroButton(
+              label: 'Reactivar (pasa a revisión)',
+              icon: Icons.restart_alt_rounded,
+              height: 44,
+              tone: ButtonTone.lime,
+              onTap: () => _run(context, ref, () => repo.resubmit(item.id), 'Reactivada: un moderador la revisará'),
+            ),
+          ],
           if (item.canPublish) ...[
             const SizedBox(height: 10),
             AgroButton(
