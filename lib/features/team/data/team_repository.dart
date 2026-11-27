@@ -21,7 +21,7 @@ class TeamMember {
   final bool isOwner;
 
   String get roleLabel => isOwner
-      ? 'Dueña de AgroLink'
+      ? 'Dueño de AgroLink'
       : roles.contains('administrador')
           ? 'Administrador'
           : 'Moderador';
