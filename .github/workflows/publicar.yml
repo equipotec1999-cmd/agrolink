@@ -69,7 +69,13 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            echo "Con push"
+            # Si el secreto quedó incompleto (JSON inválido) no se rompe la compilación: sale sin push.
+            if python3 -c "import json,sys; json.load(open(sys.argv[1]))" android/app/google-services.json; then
+              echo "Con push"
+            else
+              rm android/app/google-services.json
+              echo "::warning::GOOGLE_SERVICES_JSON no es un JSON completo; el APK sale sin push. Vuelve a pegar el archivo entero."
+            fi
           else
             echo "::warning::Sin GOOGLE_SERVICES_JSON: el APK sale sin avisos push"
           fi
