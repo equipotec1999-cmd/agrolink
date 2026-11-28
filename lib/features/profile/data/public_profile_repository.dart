@@ -12,6 +12,7 @@ class PublicProfile {
     this.state,
     this.municipality,
     this.verified = false,
+    this.featured = false,
     this.memberSince,
     this.completedOps = 0,
     this.reviewsCount = 0,
@@ -26,6 +27,7 @@ class PublicProfile {
   final String? state;
   final String? municipality;
   final bool verified;
+  final bool featured;
   final int? memberSince;
   final int completedOps;
   final int reviewsCount;
@@ -53,6 +55,7 @@ class PublicProfile {
       state: text(j['state']),
       municipality: text(j['municipality']),
       verified: j['is_verified'] == true,
+      featured: j['is_featured'] == true,
       memberSince: j['member_since'] == null ? null : toInt(j['member_since']),
       completedOps: toInt(j['completed_operations']),
       reviewsCount: toInt(j['reviews_count']),

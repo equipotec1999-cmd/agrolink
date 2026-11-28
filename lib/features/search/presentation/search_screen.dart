@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
@@ -15,6 +16,8 @@ import '../application/search_controller.dart';
 import '../domain/search_filters.dart';
 import 'filter_sheet.dart';
 import '../../../shared/layout/responsive.dart';
+import '../../featured/presentation/featured_sheets.dart';
+import '../data/user_search_repository.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -26,6 +29,54 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   late final TextEditingController _query =
       TextEditingController(text: ref.read(searchFiltersProvider).query);
+
+  bool _profiles = false;
+
+  /// Resultados de perfiles: destacados y verificados primero (lo ordena la API).
+  List<Widget> _profileSlivers(double pad, String query) {
+    final results = ref.watch(userSearchProvider(query.trim()));
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(pad, 18, pad, 8),
+          child: Text(
+            query.trim().isEmpty ? 'Vendedores' : (results.hasValue ? '${results.value!.length} perfiles' : 'Buscando…'),
+            style: AppText.h3,
+          ),
+        ),
+      ),
+      results.when<Widget>(
+        skipLoadingOnReload: true,
+        loading: () => const SliverToBoxAdapter(
+          child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+        ),
+        error: (e, _) => const SliverToBoxAdapter(
+          child: EmptyState(icon: Icons.wifi_off_rounded, title: 'Error de conexión', message: 'Intenta de nuevo.'),
+        ),
+        data: (list) => list.isEmpty
+            ? const SliverToBoxAdapter(
+                child: EmptyState(
+                  icon: Icons.person_search_outlined,
+                  title: 'Sin perfiles',
+                  message: 'Prueba con otro nombre o apellido.',
+                ),
+              )
+            : SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: pad),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 520,
+                    mainAxisExtent: 84,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 12,
+                  ),
+                  itemCount: list.length,
+                  itemBuilder: (context, i) => _ProfileTile(user: list[i]),
+                ),
+              ),
+      ),
+    ];
+  }
 
   static const _examples = [
     'caballos cuarto de milla menores de 8 años',
@@ -171,6 +222,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
             ),
+            // ¿Qué buscar? Publicaciones o perfiles de vendedores.
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
+                child: Row(
+                  children: [
+                    AgroChip(
+                      dense: true,
+                      label: 'Publicaciones',
+                      selected: !_profiles,
+                      onTap: () => setState(() => _profiles = false),
+                    ),
+                    const SizedBox(width: 8),
+                    AgroChip(
+                      dense: true,
+                      label: 'Perfiles',
+                      selected: _profiles,
+                      onTap: () => setState(() => _profiles = true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_profiles)
+              ..._profileSlivers(pad, filters.query)
+            else ...[
             // Interpretación de la búsqueda en lenguaje natural
             SliverToBoxAdapter(
               child: AnimatedSize(
@@ -349,7 +426,70 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                     ),
             ),
+            ],
             const SliverToBoxAdapter(child: SizedBox(height: 130)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileTile extends StatelessWidget {
+  const _ProfileTile({required this.user});
+
+  final UserSearchResult user;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = user;
+    return Pressable(
+      scale: 0.98,
+      onTap: () => context.push('/users/${u.id}'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: u.featured ? AppColors.honey : AppColors.line, width: 1.2),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: AppColors.lime,
+              foregroundImage: u.avatarUrl == null ? null : NetworkImage(u.avatarUrl!),
+              child: Text(u.initials, style: AppText.title.copyWith(color: AppColors.ink)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(child: Text(u.name, style: AppText.title, overflow: TextOverflow.ellipsis)),
+                      if (u.verified) ...[
+                        const SizedBox(width: 4),
+                        const Icon(Icons.verified_rounded, size: 16, color: AppColors.forest),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (u.place.isNotEmpty) u.place,
+                      '${u.listingsCount} publicaci${u.listingsCount == 1 ? 'ón' : 'ones'}',
+                    ].join(' · '),
+                    style: AppText.muted.copyWith(fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            if (u.featured) const FeaturedTag(small: true) else const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ],
         ),
       ),

@@ -11,6 +11,7 @@ import '../../../../shared/widgets/product_art.dart';
 import '../../../catalog/domain/catalog.dart';
 import '../../../favorites/application/favorites_controller.dart';
 import '../../domain/listing.dart';
+import '../../../featured/presentation/featured_sheets.dart';
 
 String priceLabel(Listing l) =>
     l.priceType == PriceType.quote ? 'Cotizar' : formatMoney(l.price);
@@ -166,6 +167,7 @@ class ListingCard extends StatelessWidget {
                   ),
                   Positioned(top: 8, right: 8, child: FavoriteButton(listingId: listing.id, size: 34)),
                   if (listing.hasVerifiedInfo) const Positioned(top: 10, left: 8, child: VerifiedTag()),
+                  if (listing.featured) const Positioned(bottom: 8, left: 8, child: FeaturedTag(small: true)),
                 ],
               ),
             ),

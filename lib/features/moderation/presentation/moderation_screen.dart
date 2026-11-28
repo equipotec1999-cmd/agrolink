@@ -14,6 +14,7 @@ import '../../verification/data/verification_repository.dart';
 import '../../../shared/widgets/ask_text_dialog.dart';
 import '../data/moderation_repository.dart';
 import 'disputes_tab.dart';
+import '../../featured/presentation/featured_sheets.dart';
 
 
 /// Sección de moderación (solo cuentas con permiso de moderar; el backend lo exige igual).
@@ -24,7 +25,7 @@ class ModerationScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final canDocs = ref.watch(authProvider)?.canReviewDocuments ?? false;
     return DefaultTabController(
-      length: canDocs ? 4 : 3,
+      length: canDocs ? 5 : 4,
       child: Scaffold(
         body: SafeArea(
           child: Column(
@@ -46,6 +47,7 @@ class ModerationScreen extends ConsumerWidget {
                 const Tab(text: 'Reportes'),
                 const Tab(text: 'Disputas'),
                 if (canDocs) const Tab(text: 'Vendedores'),
+                const Tab(text: 'Destacados'),
               ]),
               Expanded(
                 child: TabBarView(children: [
@@ -53,6 +55,7 @@ class ModerationScreen extends ConsumerWidget {
                   const _ReportsTab(),
                   const DisputesTab(),
                   if (canDocs) const _SellersTab(),
+                  const FeaturedRequestsTab(),
                 ]),
               ),
             ],

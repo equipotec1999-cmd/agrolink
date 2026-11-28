@@ -26,6 +26,8 @@ import '../domain/listing_draft.dart';
 import '../domain/listing_rules.dart';
 import '../data/listing_repository.dart';
 import '../../../shared/widgets/local_image.dart';
+import '../../featured/data/featured_repository.dart';
+import '../../featured/presentation/featured_sheets.dart';
 
 class CreateListingScreen extends ConsumerStatefulWidget {
   const CreateListingScreen({super.key});
@@ -201,12 +203,18 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       // true = «Ver mi publicación». La navegación se hace aquí, después de cerrar el
       // cuadro: si el cuadro abría el detalle y luego esta pantalla hacía pop, el pop
       // cerraba el detalle recién abierto y se regresaba al inicio.
-      final preview = await showDialog<bool>(
+      final canFeature = ref.read(featuredSalesEnabledProvider).value ?? false;
+      final choice = await showDialog<String>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => const _PublishedDialog(),
+        builder: (dialogContext) => _PublishedDialog(canFeature: canFeature),
       );
       if (!mounted) return;
+      // Destacar al terminar de publicar (solo si la venta de destacados está abierta).
+      if (choice == 'feature') {
+        await showFeatureOfferSheet(context, listingId: published.id, listingTitle: published.title);
+        if (!mounted) return;
+      }
       final savedId = ref.read(listingDraftProvider.notifier).localId;
       if (savedId != null) {
         await ref.read(localDraftsRepositoryProvider).delete(savedId);
@@ -215,7 +223,7 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       if (!mounted) return;
       ref.read(listingDraftProvider.notifier).reset();
       ref.invalidate(myListingsProvider);
-      if (preview == true) {
+      if (choice == 'view') {
         context.pushReplacement('/listing/${published.id}');
       } else {
         context.pop();
@@ -1565,7 +1573,9 @@ class _DraftPreviewCard extends ConsumerWidget {
 }
 
 class _PublishedDialog extends StatefulWidget {
-  const _PublishedDialog();
+  const _PublishedDialog({this.canFeature = false});
+
+  final bool canFeature;
 
   @override
   State<_PublishedDialog> createState() => _PublishedDialogState();
@@ -1614,13 +1624,22 @@ class _PublishedDialogState extends State<_PublishedDialog> with SingleTickerPro
             AgroButton(
               label: 'Ver mi publicación',
               icon: Icons.visibility_rounded,
-              onTap: () => Navigator.of(context).pop(true),
+              onTap: () => Navigator.of(context).pop('view'),
             ),
+            if (widget.canFeature) ...[
+              const SizedBox(height: 10),
+              AgroButton(
+                label: 'Destacarla (desde \$30 al día)',
+                icon: Icons.star_rounded,
+                tone: ButtonTone.lime,
+                onTap: () => Navigator.of(context).pop('feature'),
+              ),
+            ],
             const SizedBox(height: 10),
             AgroButton(
               label: 'Listo',
               tone: ButtonTone.light,
-              onTap: () => Navigator.of(context).pop(false),
+              onTap: () => Navigator.of(context).pop('done'),
             ),
           ],
         ),

@@ -23,6 +23,8 @@ import '../../chat/presentation/offer_sheet.dart';
 import '../application/listing_providers.dart';
 import '../domain/listing.dart';
 import 'widgets/listing_widgets.dart';
+import '../../featured/data/featured_repository.dart';
+import '../../featured/presentation/featured_sheets.dart';
 
 class ListingDetailScreen extends ConsumerWidget {
   const ListingDetailScreen({super.key, required this.id, this.heroTag});
@@ -119,6 +121,31 @@ class _DetailViewState extends ConsumerState<_DetailView> {
         await repo.reportListing(l.id, reason, description: description);
       }
       if (mounted) showAgroSnack(context, 'Reporte enviado', emoji: '🚩');
+    } on ApiException catch (e) {
+      if (mounted) showAgroSnack(context, e.message, emoji: '⚠️');
+    }
+  }
+
+  /// Moderación: destacar por N días (o quitar el destacado).
+  Future<void> _featureAction() async {
+    final days = await askFeatureDays(
+      context,
+      title: l.featured ? 'Publicación destacada' : 'Destacar publicación',
+      canRemove: l.featured,
+    );
+    if (days == null || !mounted) return;
+    final repo = ref.read(featuredRepositoryProvider);
+    try {
+      if (days == 0) {
+        await repo.unfeatureListing(l.id);
+      } else {
+        await repo.featureListing(l.id, days);
+      }
+      ref.invalidate(listingByIdProvider(l.id));
+      ref.invalidate(feedProvider);
+      if (mounted) {
+        showAgroSnack(context, days == 0 ? 'Ya no está destacada' : 'Destacada por $days día${days == 1 ? '' : 's'}', emoji: '⭐');
+      }
     } on ApiException catch (e) {
       if (mounted) showAgroSnack(context, e.message, emoji: '⚠️');
     }
@@ -498,8 +525,28 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                                     ),
                                   ),
                                 ]),
+                                if (!l.isPreview) ...[
+                                  const SizedBox(height: 8),
+                                  AgroButton(
+                                    label: l.featured ? 'Destacada: cambiar o quitar' : 'Destacar publicación',
+                                    icon: Icons.star_rounded,
+                                    tone: ButtonTone.light,
+                                    height: 44,
+                                    onTap: _featureAction,
+                                  ),
+                                ],
                               ],
                             ),
+                          ),
+                        ],
+                        // Dueño: pagar para destacar (solo cuando la venta de destacados esté abierta).
+                        if (isMe && !l.isPreview && (ref.watch(featuredSalesEnabledProvider).value ?? false)) ...[
+                          const SizedBox(height: 12),
+                          AgroButton(
+                            label: l.featured ? 'Alargar destacado' : 'Destacar mi publicación',
+                            icon: Icons.star_rounded,
+                            tone: ButtonTone.lime,
+                            onTap: () => showFeatureOfferSheet(context, listingId: l.id, listingTitle: l.title),
                           ),
                         ],
     ];

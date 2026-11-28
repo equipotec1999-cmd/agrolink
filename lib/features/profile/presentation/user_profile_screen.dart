@@ -11,6 +11,8 @@ import '../../../shared/widgets/motion.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../listings/application/listing_providers.dart';
 import '../../listings/presentation/widgets/listing_widgets.dart';
+import '../../featured/data/featured_repository.dart';
+import '../../featured/presentation/featured_sheets.dart';
 import '../data/public_profile_repository.dart';
 
 /// Perfil público de un usuario: quién es, su reputación y sus publicaciones activas.
@@ -130,10 +132,36 @@ class _ProfileHeader extends ConsumerWidget {
 
   final PublicProfile profile;
 
+  Future<void> _featureProfile(BuildContext context, WidgetRef ref) async {
+    final days = await askFeatureDays(
+      context,
+      title: profile.featured ? 'Perfil destacado' : 'Destacar perfil',
+      canRemove: profile.featured,
+    );
+    if (days == null || !context.mounted) return;
+    final repo = ref.read(featuredRepositoryProvider);
+    try {
+      if (days == 0) {
+        await repo.unfeatureUser(profile.id);
+      } else {
+        await repo.featureUser(profile.id, days);
+      }
+      ref.invalidate(publicProfileProvider(profile.id));
+      if (context.mounted) {
+        showAgroSnack(context, days == 0 ? 'Perfil sin destacar' : 'Perfil destacado por $days día${days == 1 ? '' : 's'}', emoji: '⭐');
+      }
+    } on ApiException catch (e) {
+      if (context.mounted) showAgroSnack(context, e.message, emoji: '⚠️');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = profile;
-    final isMe = ref.watch(authProvider)?.id.toString() == p.id;
+    final me = ref.watch(authProvider);
+    final isMe = me?.id.toString() == p.id;
+    final canModerate = (me?.canModerate ?? false) && !isMe;
+    final salesOpen = ref.watch(featuredSalesEnabledProvider).value ?? false;
     final wide = isWide(context);
 
     final avatar = CircleAvatar(
@@ -158,6 +186,10 @@ class _ProfileHeader extends ConsumerWidget {
             if (p.verified) ...[
               const SizedBox(width: 6),
               const Icon(Icons.verified_rounded, color: AppColors.lime, size: 20),
+            ],
+            if (p.featured) ...[
+              const SizedBox(width: 8),
+              const FeaturedTag(small: true),
             ],
           ],
         ),
@@ -205,6 +237,27 @@ class _ProfileHeader extends ConsumerWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
+        if (canModerate)
+          OutlinedButton.icon(
+            onPressed: () => _featureProfile(context, ref),
+            icon: const Icon(Icons.star_rounded, color: AppColors.honey, size: 18),
+            label: Text(p.featured ? 'Destacado: cambiar o quitar' : 'Destacar perfil',
+                style: AppText.label.copyWith(color: AppColors.honey)),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Colors.white24),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        if (isMe && salesOpen)
+          OutlinedButton.icon(
+            onPressed: () => showFeatureOfferSheet(context),
+            icon: const Icon(Icons.star_rounded, color: AppColors.honey, size: 18),
+            label: Text(p.featured ? 'Alargar destacado' : 'Destacar mi perfil', style: AppText.label.copyWith(color: AppColors.honey)),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Colors.white24),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
         if (isMe)
           OutlinedButton.icon(
             onPressed: () => context.push('/profile/edit'),

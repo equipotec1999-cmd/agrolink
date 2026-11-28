@@ -256,6 +256,7 @@ class ApiListingRepository implements ListingRepository {
       quantity: double.tryParse('${json['quantity']}') ?? 0,
       unit: json['unit'] as String,
       negotiable: json['negotiable'] as bool? ?? false,
+      featured: json['featured'] == true,
       isLot: json['sale_mode'] == 'lot',
       location: ApproxLocation(
         municipality: locJson?['municipality'] as String? ?? '',

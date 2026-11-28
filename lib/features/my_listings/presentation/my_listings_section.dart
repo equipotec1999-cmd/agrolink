@@ -9,6 +9,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/product_art.dart';
 import '../data/my_listings_repository.dart';
+import '../../featured/data/featured_repository.dart';
+import '../../featured/presentation/featured_sheets.dart';
 
 Color _statusColor(String status) => switch (status) {
       'publicada' => AppColors.success,
@@ -208,6 +210,18 @@ class _MyListingCard extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+          // Destacar (pagado): solo cuando la venta de destacados esté abierta.
+          if ((item.status == 'publicada' || item.status == 'en_revision') &&
+              (ref.watch(featuredSalesEnabledProvider).value ?? false)) ...[
+            const SizedBox(height: 10),
+            AgroButton(
+              label: 'Destacar publicación',
+              icon: Icons.star_rounded,
+              height: 44,
+              tone: ButtonTone.light,
+              onTap: () => showFeatureOfferSheet(context, listingId: item.id, listingTitle: item.title),
             ),
           ],
           if (item.canReactivate) ...[
