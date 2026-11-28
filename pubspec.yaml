@@ -1,7 +1,7 @@
 name: agrolink
 description: "AgroLink — marketplace agropecuario para México. App Flutter."
 publish_to: 'none'
-version: 1.0.0+8
+version: 1.1.0+9
 
 environment:
   sdk: ^3.7.0

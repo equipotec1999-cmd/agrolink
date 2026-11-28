@@ -16,4 +16,10 @@ class Env {
     'APK_URL',
     defaultValue: 'https://github.com/equipotec1999-cmd/agrolink/releases/latest/download/agrolink.apk',
   );
+
+  /// APK de AgroLite: la versión ligera para celulares sencillos o con poca memoria.
+  static const apkLiteUrl = String.fromEnvironment(
+    'APK_LITE_URL',
+    defaultValue: 'https://github.com/equipotec1999-cmd/agrolink/releases/latest/download/agrolink-lite.apk',
+  );
 }

@@ -3,6 +3,7 @@ name: Publicar web y APK
 # Cada cambio en main publica:
 #  - la versión web en GitHub Pages (https://equipotec1999-cmd.github.io/agrolink/)
 #  - el APK de Android en Releases (la web lo descarga de releases/latest/download/agrolink.apk)
+#  - el APK de AgroLite (repo agrolink-lite) en el mismo Release como agrolink-lite.apk
 on:
   push:
     branches: [main]
@@ -109,3 +110,68 @@ jobs:
               --latest
           fi
           gh release upload "$TAG" agrolink.apk --clobber
+
+  apk-lite:
+    # Espera al APK completo: así el Release ya existe y no se crean dos a la vez.
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: oficial
+      - uses: actions/checkout@v4
+        with:
+          repository: equipotec1999-cmd/agrolink-lite
+          path: lite
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: lite
+
+      - name: Firebase (push) solo si el archivo incluye la app Lite
+        working-directory: lite
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > /tmp/gs.json
+          if [ -n "$GOOGLE_SERVICES_JSON" ] && python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if any(c.get('client_info',{}).get('android_client_info',{}).get('package_name')=='mx.agrolink.lite' for c in d.get('client',[])) else 1)" /tmp/gs.json; then
+            cp /tmp/gs.json android/app/google-services.json
+            echo "Con push"
+          else
+            echo "::warning::google-services.json no incluye mx.agrolink.lite: AgroLite sale sin push"
+          fi
+
+      - name: Llave de firma
+        working-directory: lite
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/agrolink-release.jks
+            {
+              echo "storeFile=agrolink-release.jks"
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
+            } > android/key.properties
+          fi
+
+      - name: Compilar APK Lite
+        working-directory: lite
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --android-skip-build-dependency-validation
+
+      - name: Subir a Releases
+        run: |
+          VERSION=$(grep -E '^version:' oficial/pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
+          cp lite/build/app/outputs/flutter-apk/app-release.apk agrolink-lite.apk
+          gh release upload "v$VERSION" agrolink-lite.apk --clobber --repo "$GITHUB_REPOSITORY"

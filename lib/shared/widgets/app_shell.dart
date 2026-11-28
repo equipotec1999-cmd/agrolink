@@ -281,7 +281,13 @@ class _SideNav extends ConsumerWidget {
         border: Border(right: BorderSide(color: AppColors.line)),
       ),
       child: SafeArea(
-        child: Padding(
+        // En monitores bajitos la barra se desplaza en vez de desbordarse.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,8 +325,16 @@ class _SideNav extends ConsumerWidget {
               ),
               item(icon: Icons.settings_outlined, label: 'Configuración', active: false, onTap: () => context.push('/settings')),
               const Spacer(),
-              if (kIsWeb) const AndroidDownloadButton(tone: ButtonTone.light),
+              if (kIsWeb) ...[
+                Text('Descarga para Android', style: AppText.label.copyWith(color: AppColors.bone.withValues(alpha: 0.6))),
+                const SizedBox(height: 8),
+                const AndroidDownloadButton(compact: true),
+              ],
             ],
+          ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

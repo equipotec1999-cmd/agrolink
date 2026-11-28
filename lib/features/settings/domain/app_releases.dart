@@ -11,6 +11,16 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.1.0',
+    date: '27 nov 2026',
+    title: 'Versión web y perfiles',
+    changes: [
+      'AgroLink en la computadora, a pantalla completa, con descarga de la app para Android',
+      'Perfil de cada vendedor con todas sus publicaciones',
+      'Recomendados al final de cada publicación',
+    ],
+  ),
+  AppRelease(
     version: '1.0.0',
     date: '27 nov 2026',
     title: 'Versión completa',
