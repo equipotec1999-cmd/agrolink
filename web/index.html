@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AgroLink: el mercado del campo. Compra, vende y negocia animales, miel y cosechas en México.">
+  <meta name="theme-color" content="#1E2420">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="AgroLink">
+  <meta property="og:title" content="AgroLink · El mercado del campo">
+  <meta property="og:description" content="Compra, vende y negocia productos del campo en México. Úsala en tu computadora o descarga la app para Android.">
+  <meta property="og:image" content="icons/Icon-512.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>AgroLink · El mercado del campo</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #2B3A31; }
+    #carga {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #E9E4D8; text-align: center; padding: 24px;
+    }
+    #carga img { width: 112px; height: 112px; border-radius: 24px; }
+    #carga .barra { width: 160px; height: 4px; background: #35403A; border-radius: 4px; overflow: hidden; }
+    #carga .barra::after { content: ""; display: block; width: 40%; height: 100%; background: #86A98F; border-radius: 4px; animation: ir 1.2s ease-in-out infinite; }
+    @keyframes ir { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+    #carga p { margin: 0; color: #A3AAA2; font-size: 14px; }
+    #carga a { color: #C9D4B8; font-weight: 600; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="carga">
+    <img src="icons/Icon-192.png" alt="AgroLink">
+    <div class="barra"></div>
+    <p>Cargando AgroLink…</p>
+    <a href="https://github.com/equipotec1999-cmd/agrolink/releases/latest/download/agrolink.apk">Descargar app para Android</a>
+  </div>
+  <noscript><p style="color:#E9E4D8;text-align:center">AgroLink necesita JavaScript activado.</p></noscript>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var c = document.getElementById('carga');
+      if (c) c.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

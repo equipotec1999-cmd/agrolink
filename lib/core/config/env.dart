@@ -10,4 +10,10 @@ class Env {
     'API_BASE_URL',
     defaultValue: 'https://agrolink-api-wug5.onrender.com/api',
   );
+
+  /// APK más reciente para Android (lo publica GitHub Actions en Releases).
+  static const apkUrl = String.fromEnvironment(
+    'APK_URL',
+    defaultValue: 'https://github.com/equipotec1999-cmd/agrolink/releases/latest/download/agrolink.apk',
+  );
 }

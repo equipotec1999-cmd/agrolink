@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -217,5 +218,6 @@ bool draftHasContent(ListingDraft d) =>
 final localDraftsRepositoryProvider = Provider<LocalDraftsRepository>((ref) => LocalDraftsRepository());
 
 final localDraftsProvider = FutureProvider.autoDispose<List<SavedDraft>>(
-  (ref) => ref.watch(localDraftsRepositoryProvider).list(),
+  // En la web no hay carpeta de la app: los borradores solo viven en el teléfono.
+  (ref) => kIsWeb ? Future.value(const <SavedDraft>[]) : ref.watch(localDraftsRepositoryProvider).list(),
 );

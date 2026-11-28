@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -117,13 +118,23 @@ class ApiClient {
     final headers = await _headers();
     headers.remove('Content-Type');
     request.headers.addAll(headers);
-    request.files.add(await http.MultipartFile.fromPath(fieldName, filePath));
+    request.files.add(await _fileFromPath(fieldName, filePath));
 
     final response = await _send(
       () async => http.Response.fromStream(await _client.send(request)),
       timeout: _uploadTimeout,
     );
     return _decode(response);
+  }
+
+  /// Lee el archivo como bytes: funciona igual con rutas del teléfono y con los
+  /// enlaces `blob:` que da el navegador (fromPath solo sirve en el teléfono).
+  Future<http.MultipartFile> _fileFromPath(String field, String path) async {
+    final file = XFile(path);
+    final bytes = await file.readAsBytes();
+    var name = file.name;
+    if (name.isEmpty || !name.contains('.') || path.startsWith('blob:')) name = 'imagen.jpg';
+    return http.MultipartFile.fromBytes(field, bytes, filename: name);
   }
 
   /// Sube un archivo ya leído en memoria (p. ej. un documento elegido con file_picker).
@@ -160,7 +171,7 @@ class ApiClient {
     request.headers.addAll(headers);
     request.fields.addAll(fields);
     for (final e in files.entries) {
-      request.files.add(await http.MultipartFile.fromPath(e.key, e.value));
+      request.files.add(await _fileFromPath(e.key, e.value));
     }
 
     final response = await _send(

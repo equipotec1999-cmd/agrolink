@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,7 @@ import '../../../shared/widgets/agro_widgets.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../application/listing_draft_controller.dart';
 import '../data/local_drafts.dart';
+import '../../../shared/widgets/local_image.dart';
 
 /// «Mis borradores» del perfil: publicaciones a medias guardadas en el teléfono (7 días).
 class MyDraftsSection extends ConsumerWidget {
@@ -93,8 +93,8 @@ class MyDraftsSection extends ConsumerWidget {
                                     child: SizedBox(
                                       width: 56,
                                       height: 56,
-                                      child: cover != null && File(cover).existsSync()
-                                          ? Image.file(File(cover), fit: BoxFit.cover, cacheWidth: 200)
+                                      child: cover != null && localImageExists(cover)
+                                          ? localImage(cover, fit: BoxFit.cover, cacheWidth: 200)
                                           : Container(
                                               color: AppColors.sand,
                                               child: const Icon(Icons.edit_note_rounded, color: AppColors.muted),

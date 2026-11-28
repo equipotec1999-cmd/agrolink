@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +10,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../auth/application/auth_controller.dart';
 import '../data/verification_repository.dart';
+import '../../../shared/widgets/local_image.dart';
 
 /// Verificación de vendedor: estado de la solicitud y formulario para pedirla (o reenviarla).
 class VerificationScreen extends ConsumerWidget {
@@ -252,7 +252,7 @@ class _DocPicker extends StatelessWidget {
                 height: 64,
                 child: path == null
                     ? const ColoredBox(color: AppColors.sand, child: Icon(Icons.add_a_photo_outlined, color: AppColors.muted))
-                    : Image.file(File(path!), fit: BoxFit.cover),
+                    : localImage(path!, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(width: 12),

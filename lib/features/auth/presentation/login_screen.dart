@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../../../core/utils/validators.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/agrolink_logo.dart';
 import '../../../shared/widgets/motion.dart';
+import '../../../shared/widgets/web_frame.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository.dart' show ContactVerificationRequired, TwoFactorRequired;
 import 'auth_widgets.dart';
@@ -234,6 +236,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onTap: () => context.push('/register'),
                         ),
                       ),
+                      // En la web (sobre todo desde el navegador del celular) se ofrece la app.
+                      if (kIsWeb) ...[
+                        const SizedBox(height: 14),
+                        const AndroidDownloadButton(tone: ButtonTone.light),
+                      ],
                     ],
                   ),
                 ),

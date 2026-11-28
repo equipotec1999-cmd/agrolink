@@ -1,5 +1,5 @@
-import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +25,7 @@ import '../application/listing_draft_controller.dart';
 import '../domain/listing_draft.dart';
 import '../domain/listing_rules.dart';
 import '../data/listing_repository.dart';
+import '../../../shared/widgets/local_image.dart';
 
 class CreateListingScreen extends ConsumerStatefulWidget {
   const CreateListingScreen({super.key});
@@ -66,6 +67,24 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     final ctrl = ref.read(listingDraftProvider.notifier);
     final draft = ref.read(listingDraftProvider);
     if (!draftHasContent(draft)) {
+      ctrl.reset();
+      if (mounted) context.pop();
+      return;
+    }
+    // En la web no hay borradores (se guardan en el teléfono): solo confirmar la salida.
+    if (kIsWeb) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('¿Salir sin publicar?'),
+          content: const Text('Se perderá lo que llevas. Los borradores solo se guardan en la app del teléfono.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Seguir editando')),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Salir')),
+          ],
+        ),
+      );
+      if (leave != true || !mounted) return;
       ctrl.reset();
       if (mounted) context.pop();
       return;
@@ -1146,7 +1165,7 @@ class _MediaStep extends ConsumerWidget {
                     Positioned.fill(
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
-                        child: Image.file(File(draft.photos[i]), fit: BoxFit.cover, cacheWidth: 480),
+                        child: localImage(draft.photos[i], fit: BoxFit.cover, cacheWidth: 480),
                       ),
                     ),
                     if (i == 0)
@@ -1491,8 +1510,8 @@ class _DraftPreviewCard extends ConsumerWidget {
             width: double.infinity,
             child: draft.photos.isEmpty
                 ? art
-                : Image.file(
-                    File(draft.photos.first),
+                : localImage(
+                    draft.photos.first,
                     fit: BoxFit.cover,
                     cacheWidth: 1200,
                     errorBuilder: (context, error, stack) => art,

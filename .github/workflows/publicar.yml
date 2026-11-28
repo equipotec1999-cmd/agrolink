@@ -1,0 +1,105 @@
+name: Publicar web y APK
+
+# Cada cambio en main publica:
+#  - la versión web en GitHub Pages (https://equipotec1999-cmd.github.io/agrolink/)
+#  - el APK de Android en Releases (la web lo descarga de releases/latest/download/agrolink.apk)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compilar web
+        run: flutter build web --release --base-href /agrolink/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  desplegar-web:
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: Firebase (push) si está el secreto
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "Con push"
+          else
+            echo "::warning::Sin GOOGLE_SERVICES_JSON: el APK sale sin avisos push"
+          fi
+
+      - name: Llave de firma si está el secreto
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/agrolink-release.jks
+            {
+              echo "storeFile=agrolink-release.jks"
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
+            } > android/key.properties
+            echo "Firmado con la llave de AgroLink"
+          else
+            echo "::warning::Sin ANDROID_KEYSTORE_BASE64: el APK se firma con una llave temporal (para actualizar hay que desinstalar)"
+          fi
+
+      - name: Compilar APK
+        run: flutter build apk --release --target-platform android-arm,android-arm64
+
+      - name: Subir a Releases
+        run: |
+          VERSION=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
+          TAG="v$VERSION"
+          cp build/app/outputs/flutter-apk/app-release.apk agrolink.apk
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "AgroLink $VERSION" \
+              --notes "App de AgroLink para Android. Descarga agrolink.apk e instálala (permite instalar apps de origen desconocido)." \
+              --latest
+          fi
+          gh release upload "$TAG" agrolink.apk --clobber

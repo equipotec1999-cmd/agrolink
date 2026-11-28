@@ -7,6 +7,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/chat/application/chat_controller.dart';
 import 'features/notifications/application/notifications_controller.dart';
+import 'shared/widgets/web_frame.dart';
 
 class AgroLinkApp extends ConsumerStatefulWidget {
   const AgroLinkApp({super.key});
@@ -37,6 +38,7 @@ class _AgroLinkAppState extends ConsumerState<AgroLinkApp> {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: router,
+      builder: (context, child) => WebFrame(child: child ?? const SizedBox.shrink()),
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: const [

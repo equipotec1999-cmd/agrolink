@@ -40,6 +40,8 @@ dependencies:
   url_launcher: ^6.3.1
   # Carpeta de la app para guardar borradores de publicaciones en el teléfono.
   path_provider: ^2.1.4
+  # Leer fotos como bytes igual en teléfono y navegador (ya viene con image_picker).
+  cross_file: ^0.3.4
   # Elegir documentos (PDF o imagen) para una publicación.
   file_picker: ^13.3.2
 

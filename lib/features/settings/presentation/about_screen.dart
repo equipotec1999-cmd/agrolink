@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/agrolink_logo.dart';
+import '../../../shared/widgets/web_frame.dart';
 import '../domain/app_releases.dart';
 
 /// Acerca de AgroLink: versión actual e historial de versiones.
@@ -45,6 +47,10 @@ class AboutScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
+            if (kIsWeb) ...[
+              const SizedBox(height: 18),
+              const AndroidDownloadButton(),
+            ],
             const SizedBox(height: 24),
             const Text('Historial de versiones', style: AppText.h3),
             const SizedBox(height: 10),

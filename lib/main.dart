@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,10 +52,13 @@ Future<void> main() async {
   // Push: si Firebase no está configurado (falta google-services.json) la app sigue
   // sin avisos push en vez de fallar al arrancar.
   PushService? pushService;
-  try {
-    await Firebase.initializeApp();
-    pushService = PushService(apiClient);
-  } catch (_) {}
+  // En la web no hay push (los avisos llegan dentro de la app).
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+      pushService = PushService(apiClient);
+    } catch (_) {}
+  }
 
   try {
     // Dos llamadas al arrancar, antes de mostrar cualquier pantalla: el catálogo (lo
