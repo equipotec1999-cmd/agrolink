@@ -123,6 +123,7 @@ class Listing {
     this.isLot = false,
     this.wholesale = false,
     this.featured = false,
+    this.meritPick = false,
     this.status = ListingStatus.published,
     this.moderationNote,
     this.emojiFallback,
@@ -149,7 +150,10 @@ class Listing {
   final bool negotiable;
   final bool isLot;
   final bool wholesale;
-  final bool featured; // preparado para "publicaciones destacadas" (monetización)
+  final bool featured; // destacado pagado o puesto por moderación (vigente)
+
+  /// Elegida gratis por mérito para «Destacados de la semana» (rota cada 2 días).
+  final bool meritPick;
   final ListingStatus status;
 
   /// Motivo de rechazo/suspensión. La API solo lo manda al dueño de la publicación.

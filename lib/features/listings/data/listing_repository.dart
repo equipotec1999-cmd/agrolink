@@ -15,6 +15,9 @@ abstract interface class ListingRepository {
   /// Publicaciones activas de un usuario (para su perfil público).
   Future<List<Listing>> bySeller(String sellerId);
 
+  /// «Destacados de la semana»: pagados primero y luego hasta 4 gratis por mérito.
+  Future<List<Listing>> weekly();
+
   /// Recomendados al final de una publicación (mismo tipo/categoría primero).
   Future<List<Listing>> recommended(String listingId);
 

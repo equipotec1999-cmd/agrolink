@@ -16,6 +16,11 @@ final sellerListingsProvider = FutureProvider.autoDispose.family<List<Listing>, 
   (ref, sellerId) => ref.watch(listingRepositoryProvider).bySeller(sellerId),
 );
 
+/// «Destacados de la semana» (carrusel de Inicio).
+final weeklyProvider = FutureProvider<List<Listing>>(
+  (ref) => ref.watch(listingRepositoryProvider).weekly(),
+);
+
 /// Recomendados al final del detalle de una publicación.
 final recommendedProvider = FutureProvider.autoDispose.family<List<Listing>, String>(
   (ref, listingId) => ref.watch(listingRepositoryProvider).recommended(listingId),

@@ -27,6 +27,9 @@ class MockListingRepository implements ListingRepository {
       mockListings.where((l) => l.seller.id == sellerId).toList();
 
   @override
+  Future<List<Listing>> weekly() async => mockListings.where((l) => l.featured).toList();
+
+  @override
   Future<List<Listing>> recommended(String listingId) async {
     final base = mockListings.where((l) => l.id == listingId).firstOrNull;
     final others = mockListings.where((l) => l.id != listingId).toList();

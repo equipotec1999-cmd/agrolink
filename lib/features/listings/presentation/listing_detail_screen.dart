@@ -143,6 +143,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
       }
       ref.invalidate(listingByIdProvider(l.id));
       ref.invalidate(feedProvider);
+      ref.invalidate(weeklyProvider);
       if (mounted) {
         showAgroSnack(context, days == 0 ? 'Ya no está destacada' : 'Destacada por $days día${days == 1 ? '' : 's'}', emoji: '⭐');
       }

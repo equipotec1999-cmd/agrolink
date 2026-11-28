@@ -51,6 +51,13 @@ class ApiListingRepository implements ListingRepository {
   @override
   Future<List<Listing>> bySeller(String sellerId) => _fetchListings(query: {'seller_id': sellerId});
 
+  /// «Destacados de la semana»: pagados vigentes primero y luego los gratis por mérito.
+  @override
+  Future<List<Listing>> weekly() async {
+    final response = await _client.get('/listings/weekly') as Map<String, dynamic>;
+    return _mapPage(response);
+  }
+
   @override
   Future<List<Listing>> recommended(String listingId) async {
     final response = await _client.get('/listings/$listingId/recommended', query: {'limit': 12}) as Map<String, dynamic>;
@@ -257,6 +264,7 @@ class ApiListingRepository implements ListingRepository {
       unit: json['unit'] as String,
       negotiable: json['negotiable'] as bool? ?? false,
       featured: json['featured'] == true,
+      meritPick: json['weekly_kind'] == 'merit',
       isLot: json['sale_mode'] == 'lot',
       location: ApproxLocation(
         municipality: locJson?['municipality'] as String? ?? '',

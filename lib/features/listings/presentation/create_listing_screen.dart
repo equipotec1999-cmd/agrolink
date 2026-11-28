@@ -1629,7 +1629,7 @@ class _PublishedDialogState extends State<_PublishedDialog> with SingleTickerPro
             if (widget.canFeature) ...[
               const SizedBox(height: 10),
               AgroButton(
-                label: 'Destacarla (desde \$30 al día)',
+                label: 'Destacarla (desde \$20 al día)',
                 icon: Icons.star_rounded,
                 tone: ButtonTone.lime,
                 onTap: () => Navigator.of(context).pop('feature'),

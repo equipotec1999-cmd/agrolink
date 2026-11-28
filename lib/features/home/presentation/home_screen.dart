@@ -47,7 +47,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       body: RefreshIndicator(
         color: AppColors.forest,
-        onRefresh: () => ref.refresh(feedProvider.future),
+        onRefresh: () {
+          ref.invalidate(weeklyProvider);
+          return ref.refresh(feedProvider.future);
+        },
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: [
@@ -137,7 +140,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
               data: (listings) {
-                final featured = listings.where((l) => l.featured).toList();
+                final featured = ref.watch(weeklyProvider).value ?? const <Listing>[];
                 final nearby = listings
                     .where((l) => _radius == null || l.location.distanceKm <= _radius!)
                     .toList()
@@ -507,9 +510,16 @@ class _FeaturedCard extends StatelessWidget {
                 decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(8)),
                 child: Row(
                   children: [
-                    const Icon(Icons.workspace_premium_outlined, size: 14, color: AppColors.lime),
+                    Icon(
+                      listing.meritPick ? Icons.local_fire_department_outlined : Icons.workspace_premium_outlined,
+                      size: 14,
+                      color: AppColors.lime,
+                    ),
                     const SizedBox(width: 4),
-                    Text('Destacado', style: AppText.label.copyWith(color: AppColors.bone, fontSize: 11)),
+                    Text(
+                      listing.meritPick ? 'Top de la semana' : 'Destacado',
+                      style: AppText.label.copyWith(color: AppColors.bone, fontSize: 11),
+                    ),
                   ],
                 ),
               ),

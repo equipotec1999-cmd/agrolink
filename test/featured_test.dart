@@ -3,14 +3,14 @@ import 'package:agrolink/features/search/data/user_search_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('precio de destacar: 30 el primer día, 1 peso menos cada día, mínimo 18', () {
-    expect(FeaturedPricing.total(1), 30);
-    expect(FeaturedPricing.total(2), 59);
-    expect(FeaturedPricing.total(3), 87);
-    expect(FeaturedPricing.total(4), 114);
-    expect(FeaturedPricing.dayPrice(13), 18);
-    expect(FeaturedPricing.dayPrice(30), 18);
-    expect(FeaturedPricing.total(15), 294 + 18 * 3);
+  test('precio de destacar: 20 el primer día, 1 peso menos cada día, mínimo 8', () {
+    expect(FeaturedPricing.total(1), 20);
+    expect(FeaturedPricing.total(2), 39);
+    expect(FeaturedPricing.total(3), 57);
+    expect(FeaturedPricing.total(4), 74);
+    expect(FeaturedPricing.dayPrice(13), 8);
+    expect(FeaturedPricing.dayPrice(30), 8);
+    expect(FeaturedPricing.total(15), 174 + 8 * 3);
     expect(FeaturedPricing.savings(3), 3);
   });
 

@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 
-/// Precio de destacar: 30 MXN el primer día y un peso menos cada día extra, mínimo 18 por día.
+/// Precio de destacar: 20 MXN el primer día y un peso menos cada día extra, mínimo 8 por día.
 /// (La API calcula lo mismo; aquí solo se usa para mostrar el desglose al instante.)
 abstract final class FeaturedPricing {
-  static const firstDay = 30;
-  static const minDay = 18;
+  static const firstDay = 20;
+  static const minDay = 8;
   static const maxDays = 60;
 
   static int dayPrice(int n) => (firstDay - (n - 1)) < minDay ? minDay : firstDay - (n - 1);
@@ -19,7 +19,7 @@ abstract final class FeaturedPricing {
     return sum;
   }
 
-  /// Lo que se ahorra frente a pagar 30 todos los días.
+  /// Lo que se ahorra frente a pagar el precio del primer día todos los días.
   static int savings(int days) => firstDay * days.clamp(1, maxDays) - total(days);
 }
 
