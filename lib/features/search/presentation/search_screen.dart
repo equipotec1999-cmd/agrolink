@@ -14,6 +14,7 @@ import '../../listings/presentation/widgets/listing_widgets.dart';
 import '../application/search_controller.dart';
 import '../domain/search_filters.dart';
 import 'filter_sheet.dart';
+import '../../../shared/layout/responsive.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -80,6 +81,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pad = pagePadding(context);
     final filters = ref.watch(searchFiltersProvider);
     final parsed = ref.watch(parsedQueryProvider);
     final results = ref.watch(searchResultsProvider);
@@ -101,15 +103,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 14),
+                padding: EdgeInsets.fromLTRB(pad, 16, pad, 14),
                 child: Text('Buscar', style: AppText.h1),
               ),
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: EdgeInsets.symmetric(horizontal: pad),
                 child: Row(
                   children: [
                     Expanded(
@@ -176,7 +178,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 child: parsed.chips.isEmpty
                     ? const SizedBox(width: double.infinity)
                     : Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
                         child: Wrap(
                           spacing: 6,
                           runSpacing: 6,
@@ -194,7 +196,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             SliverToBoxAdapter(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                padding: EdgeInsets.fromLTRB(pad, 16, pad, 4),
                 child: Row(
                   children: [
                     AgroChip(
@@ -218,7 +220,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             if (filters.query.trim().isNotEmpty || filters.activeCount > 0 || filters.categoryId != null)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+                  padding: EdgeInsets.fromLTRB(pad - 6, 4, pad - 6, 0),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -232,7 +234,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             if (filters.query.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: EdgeInsets.fromLTRB(pad, 16, pad, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -259,7 +261,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 12, 6),
+                padding: EdgeInsets.fromLTRB(pad, 18, pad - 8, 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -320,8 +322,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                       ),
                     )
-                  : SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                  : isWide(context)
+                      // Computadora: resultados en cuadrícula de tarjetas.
+                      ? SliverPadding(
+                          padding: EdgeInsets.fromLTRB(pad, 4, pad, 0),
+                          sliver: SliverGrid.builder(
+                            gridDelegate: listingGridDelegate(context),
+                            itemCount: list.length,
+                            itemBuilder: (context, i) => ListingCard(listing: list[i], heroPrefix: 'search'),
+                          ),
+                        )
+                      : SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: pad),
                       sliver: SliverList.separated(
                         itemCount: list.length,
                         separatorBuilder: (context, i) => const SizedBox(height: 12),

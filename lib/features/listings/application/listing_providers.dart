@@ -10,3 +10,13 @@ final feedProvider = FutureProvider<List<Listing>>(
 final listingByIdProvider = FutureProvider.family<Listing?, String>(
   (ref, id) => ref.watch(listingRepositoryProvider).byId(id),
 );
+
+/// Publicaciones activas de un usuario (perfil público).
+final sellerListingsProvider = FutureProvider.autoDispose.family<List<Listing>, String>(
+  (ref, sellerId) => ref.watch(listingRepositoryProvider).bySeller(sellerId),
+);
+
+/// Recomendados al final del detalle de una publicación.
+final recommendedProvider = FutureProvider.autoDispose.family<List<Listing>, String>(
+  (ref, listingId) => ref.watch(listingRepositoryProvider).recommended(listingId),
+);

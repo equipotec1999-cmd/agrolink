@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/settings/presentation/about_screen.dart';
+import '../../shared/layout/responsive.dart';
 import '../../features/team/presentation/team_screens.dart';
 import '../../features/admin/presentation/compliance_rules_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/profile/presentation/user_profile_screen.dart';
 import '../../features/reviews/presentation/seller_profile_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/verify_contact_screen.dart';
@@ -69,15 +71,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     routes: [
       GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
-      GoRoute(path: '/login', pageBuilder: (context, state) => _fadePage(state, const LoginScreen())),
+      GoRoute(path: '/login', pageBuilder: (context, state) => _fadePage(state, const ReadableWidth(maxWidth: 560, child: LoginScreen()))),
       GoRoute(
         path: '/two-factor',
         // Sin token pendiente (p. ej. recarga de la app) no hay nada que verificar: a iniciar sesión.
         redirect: (context, state) => state.extra is String ? null : '/login',
-        builder: (context, state) => TwoFactorChallengeScreen(challengeToken: state.extra! as String),
+        builder: (context, state) => ReadableWidth(child: TwoFactorChallengeScreen(challengeToken: state.extra! as String)),
       ),
-      GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
-      GoRoute(path: '/forgot-password', builder: (context, state) => const ForgotPasswordScreen()),
+      GoRoute(path: '/register', builder: (context, state) => const ReadableWidth(child: RegisterScreen())),
+      GoRoute(path: '/forgot-password', builder: (context, state) => const ReadableWidth(child: ForgotPasswordScreen())),
       GoRoute(
         path: '/verify-contact',
         builder: (context, state) {
@@ -98,26 +100,26 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/inbox', builder: (context, state) => const InboxScreen()),
+            GoRoute(path: '/inbox', builder: (context, state) => const ReadableWidth(maxWidth: 980, child: InboxScreen())),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+            GoRoute(path: '/profile', builder: (context, state) => const ReadableWidth(maxWidth: 980, child: ProfileScreen())),
           ]),
         ],
       ),
-      GoRoute(path: '/compliance-rules', builder: (context, state) => const ComplianceRulesScreen()),
-      GoRoute(path: '/saved-searches', builder: (context, state) => const SavedSearchesScreen()),
-      GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
-      GoRoute(path: '/team/moderators', builder: (context, state) => const ModeratorsScreen()),
-      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
-      GoRoute(path: '/team/join', builder: (context, state) => const ModeratorInviteScreen()),
-      GoRoute(path: '/profile/edit', builder: (context, state) => const EditProfileScreen()),
-      GoRoute(path: '/verification', builder: (context, state) => const VerificationScreen()),
-      GoRoute(path: '/security', builder: (context, state) => const SecurityScreen()),
+      GoRoute(path: '/compliance-rules', builder: (context, state) => const ReadableWidth(child: ComplianceRulesScreen())),
+      GoRoute(path: '/saved-searches', builder: (context, state) => const ReadableWidth(child: SavedSearchesScreen())),
+      GoRoute(path: '/settings', builder: (context, state) => const ReadableWidth(child: SettingsScreen())),
+      GoRoute(path: '/team/moderators', builder: (context, state) => const ReadableWidth(child: ModeratorsScreen())),
+      GoRoute(path: '/about', builder: (context, state) => const ReadableWidth(child: AboutScreen())),
+      GoRoute(path: '/team/join', builder: (context, state) => const ReadableWidth(child: ModeratorInviteScreen())),
+      GoRoute(path: '/profile/edit', builder: (context, state) => const ReadableWidth(child: EditProfileScreen())),
+      GoRoute(path: '/verification', builder: (context, state) => const ReadableWidth(child: VerificationScreen())),
+      GoRoute(path: '/security', builder: (context, state) => const ReadableWidth(child: SecurityScreen())),
       GoRoute(
         path: '/listing/:id/edit',
         redirect: (context, state) => state.extra is MyListing ? null : '/profile',
-        builder: (context, state) => EditListingScreen(listing: state.extra! as MyListing),
+        builder: (context, state) => ReadableWidth(child: EditListingScreen(listing: state.extra! as MyListing)),
       ),
       GoRoute(
         path: '/listing/:id',
@@ -126,24 +128,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           heroTag: state.uri.queryParameters['hero'],
         ),
       ),
-      GoRoute(path: '/create', pageBuilder: (context, state) => _sheetPage(state, const CreateListingScreen())),
+      GoRoute(path: '/create', pageBuilder: (context, state) => _sheetPage(state, const ReadableWidth(child: CreateListingScreen()))),
       GoRoute(
         path: '/chat/:id',
-        builder: (context, state) => ChatScreen(conversationId: state.pathParameters['id']!),
+        builder: (context, state) => ReadableWidth(child: ChatScreen(conversationId: state.pathParameters['id']!)),
       ),
-      GoRoute(path: '/moderation', builder: (context, state) => const ModerationScreen()),
-      GoRoute(path: '/moderation/reports/:id/thread', builder: (context, state) => ReportThreadScreen(reportId: state.pathParameters['id']!)),
-      GoRoute(path: '/purchases', builder: (context, state) => const OperationsScreen(role: OperationRole.buyer)),
-      GoRoute(path: '/sellers/:id', builder: (context, state) => SellerProfileScreen(sellerId: state.pathParameters['id']!)),
-      GoRoute(path: '/operations/:id', builder: (context, state) => OperationDetailScreen(operationId: state.pathParameters['id']!)),
-      GoRoute(path: '/sales', builder: (context, state) => const OperationsScreen(role: OperationRole.seller)),
+      GoRoute(path: '/moderation', builder: (context, state) => const ReadableWidth(child: ModerationScreen())),
+      GoRoute(path: '/moderation/reports/:id/thread', builder: (context, state) => ReadableWidth(child: ReportThreadScreen(reportId: state.pathParameters['id']!))),
+      GoRoute(path: '/purchases', builder: (context, state) => const ReadableWidth(child: OperationsScreen(role: OperationRole.buyer))),
+      GoRoute(path: '/sellers/:id', builder: (context, state) => ReadableWidth(child: SellerProfileScreen(sellerId: state.pathParameters['id']!))),
+      GoRoute(path: '/operations/:id', builder: (context, state) => ReadableWidth(child: OperationDetailScreen(operationId: state.pathParameters['id']!))),
+      GoRoute(path: '/sales', builder: (context, state) => const ReadableWidth(child: OperationsScreen(role: OperationRole.seller))),
+      GoRoute(path: '/users/:id', builder: (context, state) => UserProfileScreen(userId: state.pathParameters['id']!)),
       GoRoute(path: '/favorites', builder: (context, state) => const FavoritesScreen()),
-      GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
+      GoRoute(path: '/notifications', builder: (context, state) => const ReadableWidth(child: NotificationsScreen())),
       GoRoute(
         path: '/legal/:doc',
         redirect: (context, state) =>
             const {'privacidad', 'terminos'}.contains(state.pathParameters['doc']) ? null : '/legal/privacidad',
-        builder: (context, state) => LegalDocScreen(doc: state.pathParameters['doc']!),
+        builder: (context, state) => ReadableWidth(child: LegalDocScreen(doc: state.pathParameters['doc']!)),
       ),
     ],
   );

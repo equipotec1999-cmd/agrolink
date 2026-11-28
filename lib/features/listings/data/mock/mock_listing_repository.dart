@@ -23,6 +23,20 @@ class MockListingRepository implements ListingRepository {
   }
 
   @override
+  Future<List<Listing>> bySeller(String sellerId) async =>
+      mockListings.where((l) => l.seller.id == sellerId).toList();
+
+  @override
+  Future<List<Listing>> recommended(String listingId) async {
+    final base = mockListings.where((l) => l.id == listingId).firstOrNull;
+    final others = mockListings.where((l) => l.id != listingId).toList();
+    if (base != null) {
+      others.sort((a, b) => (a.productTypeId == base.productTypeId ? 0 : 1) - (b.productTypeId == base.productTypeId ? 0 : 1));
+    }
+    return others.take(12).toList();
+  }
+
+  @override
   Future<Listing?> byId(String id) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
     for (final l in mockListings) {

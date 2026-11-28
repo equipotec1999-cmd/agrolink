@@ -12,6 +12,12 @@ abstract interface class ListingRepository {
   Future<List<Listing>> search(SearchFilters filters);
   Future<List<Listing>> byIds(Set<String> ids);
 
+  /// Publicaciones activas de un usuario (para su perfil público).
+  Future<List<Listing>> bySeller(String sellerId);
+
+  /// Recomendados al final de una publicación (mismo tipo/categoría primero).
+  Future<List<Listing>> recommended(String listingId);
+
   /// Publicaciones guardadas por el usuario con sesión iniciada.
   Future<List<Listing>> favorites();
 

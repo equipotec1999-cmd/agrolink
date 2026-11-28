@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +11,11 @@ import '../../features/legal/presentation/legal_screens.dart';
 import '../../features/my_listings/data/my_listings_repository.dart';
 import '../../features/settings/data/account_repository.dart';
 import '../../features/verification/presentation/verification_congrats.dart';
+import '../layout/responsive.dart';
+import 'agro_widgets.dart';
+import 'agrolink_logo.dart';
 import 'motion.dart';
+import 'web_frame.dart';
 
 /// Contenedor con barra de navegación flotante y botón central "Publicar".
 class AppShell extends StatelessWidget {
@@ -21,19 +26,38 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Si la cuenta no ha aceptado la versión vigente de los textos legales, se pide antes de todo.
-    return TermsGate(
-      child: VerificationCongratsListener(
-        child: Scaffold(
+    void select(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);
+    final size = MediaQuery.sizeOf(context);
+
+    // Computadora / pantalla ancha: barra lateral fija y el contenido ocupa el resto.
+    final Widget body;
+    if (size.width >= kWideBreakpoint) {
+      body = Scaffold(
+        body: Row(
+          children: [
+            _SideNav(index: shell.currentIndex, onSelect: select, onPublish: () => context.push('/create')),
+            Expanded(
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(size: Size(size.width - _SideNav.width, size.height)),
+                child: shell,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      body = Scaffold(
         extendBody: true,
         body: shell,
         bottomNavigationBar: _AgroNavBar(
           index: shell.currentIndex,
-          onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          onSelect: select,
           onPublish: () => context.push('/create'),
         ),
-      ),
-      ),
-    );
+      );
+    }
+
+    return TermsGate(child: VerificationCongratsListener(child: body));
   }
 }
 
@@ -179,6 +203,125 @@ class _PublishButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
           child: const Icon(Icons.add_rounded, color: AppColors.ink, size: 30),
+        ),
+      ),
+    );
+  }
+}
+
+/// Barra lateral para computadora: logo, Publicar, secciones y accesos rápidos.
+class _SideNav extends ConsumerWidget {
+  const _SideNav({required this.index, required this.onSelect, required this.onPublish});
+
+  static const width = 252.0;
+
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onPublish;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider);
+
+    Widget item({
+      required IconData icon,
+      required String label,
+      required bool active,
+      required VoidCallback onTap,
+      int badge = 0,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Material(
+          color: active ? AppColors.forest.withValues(alpha: 0.28) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(icon, size: 22, color: active ? AppColors.lime : AppColors.bone.withValues(alpha: 0.6)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppText.bodyStrong.copyWith(
+                        color: active ? AppColors.bone : AppColors.bone.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  if (badge > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(color: AppColors.clay, borderRadius: BorderRadius.circular(8)),
+                      child: Text('$badge', style: AppText.label.copyWith(color: Colors.white, fontSize: 11)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    void go(int i) {
+      if (i == 3) {
+        ref.invalidate(profileStatsProvider);
+        ref.invalidate(myListingsProvider);
+      }
+      onSelect(i);
+    }
+
+    return Container(
+      width: width,
+      decoration: const BoxDecoration(
+        color: AppColors.ink,
+        border: Border(right: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: const [
+                  AgroLinkMark(size: 40),
+                  SizedBox(width: 10),
+                  Flexible(child: AgroLinkWordmark(size: 20)),
+                ],
+              ),
+              const SizedBox(height: 28),
+              AgroButton(label: 'Publicar', icon: Icons.add_rounded, tone: ButtonTone.lime, height: 50, onTap: onPublish),
+              const SizedBox(height: 22),
+              item(icon: Icons.home_outlined, label: 'Inicio', active: index == 0, onTap: () => go(0)),
+              item(icon: Icons.search_rounded, label: 'Buscar', active: index == 1, onTap: () => go(1)),
+              item(
+                icon: Icons.chat_bubble_outline_rounded,
+                label: 'Mensajes',
+                active: index == 2,
+                badge: unread,
+                onTap: () => go(2),
+              ),
+              item(icon: Icons.person_outline_rounded, label: 'Perfil', active: index == 3, onTap: () => go(3)),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(color: AppColors.line, height: 1),
+              ),
+              item(icon: Icons.favorite_border_rounded, label: 'Favoritos', active: false, onTap: () => context.push('/favorites')),
+              item(
+                icon: Icons.notifications_none_rounded,
+                label: 'Notificaciones',
+                active: false,
+                onTap: () => context.push('/notifications'),
+              ),
+              item(icon: Icons.settings_outlined, label: 'Configuración', active: false, onTap: () => context.push('/settings')),
+              const Spacer(),
+              if (kIsWeb) const AndroidDownloadButton(tone: ButtonTone.light),
+            ],
+          ),
         ),
       ),
     );

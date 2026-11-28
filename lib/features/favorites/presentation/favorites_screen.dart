@@ -8,6 +8,7 @@ import '../../../shared/widgets/motion.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../listings/presentation/widgets/listing_widgets.dart';
 import '../application/favorites_controller.dart';
+import '../../../shared/layout/responsive.dart';
 
 class FavoritesScreen extends ConsumerWidget {
   const FavoritesScreen({super.key});
@@ -23,7 +24,7 @@ class FavoritesScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 20, 0),
+              padding: EdgeInsets.fromLTRB(pagePadding(context) - 4, 8, 20, 0),
               child: Row(
                 children: [
                   CircleIconButton(icon: Icons.arrow_back_rounded, onTap: () => context.pop()),
@@ -52,7 +53,14 @@ class FavoritesScreen extends ConsumerWidget {
                         message: 'Toca el corazón en cualquier publicación para tenerla a la mano.',
                         action: AgroButton(label: 'Explorar', expand: false, onTap: () => context.go('/home')),
                       )
-                    : ListView.separated(
+                    : isWide(context)
+                        ? GridView.builder(
+                            padding: EdgeInsets.fromLTRB(pagePadding(context), 12, pagePadding(context), 40),
+                            gridDelegate: listingGridDelegate(context),
+                            itemCount: list.length,
+                            itemBuilder: (context, i) => ListingCard(listing: list[i], heroPrefix: 'fav'),
+                          )
+                        : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
                         itemCount: list.length,
                         separatorBuilder: (context, i) => const SizedBox(height: 12),

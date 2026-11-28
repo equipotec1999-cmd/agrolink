@@ -189,22 +189,36 @@ class _ChatHeader extends StatelessWidget {
                 children: [
                   CircleIconButton(icon: Icons.arrow_back_rounded, background: AppColors.cream, onTap: () => context.pop()),
                   const SizedBox(width: 10),
-                  CircleAvatar(
-                    radius: 21,
-                    backgroundColor: AppColors.forest,
-                    child: Text(
-                      c.counterpart.isEmpty ? '?' : c.counterpart.substring(0, 1),
-                      style: AppText.title.copyWith(color: AppColors.lime),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
+                  // Tocar el nombre abre el perfil de la otra persona con sus publicaciones.
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.counterpart, style: AppText.title, overflow: TextOverflow.ellipsis),
-                        Text('Sobre una publicación', style: AppText.muted.copyWith(fontSize: 12)),
-                      ],
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: c.counterpartId == null ? null : () => context.push('/users/${c.counterpartId}'),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 21,
+                            backgroundColor: AppColors.forest,
+                            child: Text(
+                              c.counterpart.isEmpty ? '?' : c.counterpart.substring(0, 1),
+                              style: AppText.title.copyWith(color: AppColors.lime),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(c.counterpart, style: AppText.title, overflow: TextOverflow.ellipsis),
+                                Text(
+                                  c.counterpartId == null ? 'Sobre una publicación' : 'Ver perfil',
+                                  style: AppText.muted.copyWith(fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   CircleIconButton(

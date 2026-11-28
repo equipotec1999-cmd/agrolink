@@ -20,6 +20,7 @@ import '../../listings/application/listing_providers.dart';
 import '../../listings/domain/listing.dart';
 import '../../listings/presentation/widgets/listing_widgets.dart';
 import '../../search/application/search_controller.dart';
+import '../../../shared/layout/responsive.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,6 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final user = ref.watch(authProvider);
     final catalog = ref.watch(catalogProvider);
     final feed = ref.watch(feedProvider);
+    final pad = pagePadding(context);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -53,14 +55,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
                   child: _Header(name: user?.firstName ?? 'Productor'),
                 ),
               ),
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                padding: EdgeInsets.fromLTRB(pad, 22, pad, 0),
                 child: const FadeSlideIn(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                padding: EdgeInsets.fromLTRB(pad, 22, pad, 0),
                 child: FadeSlideIn(
                   delay: const Duration(milliseconds: 80),
                   child: _SearchLauncher(onTap: () => context.go('/search')),
@@ -86,7 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: SizedBox(
                 height: 196,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                  padding: EdgeInsets.fromLTRB(pad, 22, pad, 0),
                   scrollDirection: Axis.horizontal,
                   itemCount: catalog.categories.length,
                   separatorBuilder: (context, i) => const SizedBox(width: 12),
@@ -106,20 +108,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             ...feed.when<List<Widget>>(
               loading: () => [
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    padding: EdgeInsets.fromLTRB(pad, 28, pad, 0),
                     child: Skeleton(height: 230, radius: 20),
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  sliver: SliverGrid.count(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.64,
-                    children: List.generate(4, (_) => const Skeleton(radius: 18)),
+                  padding: EdgeInsets.fromLTRB(pad, 24, pad, 0),
+                  sliver: SliverGrid(
+                    gridDelegate: listingGridDelegate(context),
+                    delegate: SliverChildListDelegate(List.generate(isWide(context) ? 10 : 4, (_) => const Skeleton(radius: 18))),
                   ),
                 ),
               ],
@@ -144,16 +143,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     .toList()
                   ..sort((a, b) => a.location.distanceKm.compareTo(b.location.distanceKm));
                 return [
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 28, 20, 14),
-                      child: SectionHeader(title: 'Destacados de la semana'),
-                    ),
-                  ),
-                  SliverToBoxAdapter(child: _FeaturedCarousel(listings: featured, catalog: catalog)),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
+                      padding: EdgeInsets.fromLTRB(pad, 28, pad, 14),
+                      child: const SectionHeader(title: 'Destacados de la semana'),
+                    ),
+                  ),
+                  SliverToBoxAdapter(child: _FeaturedCarousel(listings: featured, catalog: catalog, padding: pad)),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(pad, 28, pad, 12),
                       child: SectionHeader(
                         title: 'Cerca de ti',
                         action: 'Ver todo',
@@ -164,7 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   SliverToBoxAdapter(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: EdgeInsets.symmetric(horizontal: pad),
                       child: Row(
                         children: [
                           for (final r in const [25, 50, 100, 250, null]) ...[
@@ -190,18 +189,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      padding: EdgeInsets.fromLTRB(pad, 16, pad, 0),
                       sliver: SliverGrid.builder(
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          childAspectRatio: 0.64,
-                        ),
+                        gridDelegate: listingGridDelegate(context),
                         itemCount: nearby.length,
                         itemBuilder: (context, i) => FadeSlideIn(
                           key: ValueKey('${nearby[i].id}-$_radius'),
-                          delay: Duration(milliseconds: 40 * i),
+                          delay: Duration(milliseconds: 40 * (i % 12)),
                           child: ListingCard(listing: nearby[i], heroPrefix: 'home'),
                         ),
                       ),
@@ -370,10 +364,11 @@ class _CategoryCard extends StatelessWidget {
 }
 
 class _FeaturedCarousel extends StatefulWidget {
-  const _FeaturedCarousel({required this.listings, required this.catalog});
+  const _FeaturedCarousel({required this.listings, required this.catalog, this.padding = 20});
 
   final List<Listing> listings;
   final Catalog catalog;
+  final double padding;
 
   @override
   State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
@@ -398,6 +393,25 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
   @override
   Widget build(BuildContext context) {
     if (widget.listings.isEmpty) return const SizedBox.shrink();
+    // En computadora: tarjetas lado a lado en una fila que se desliza (o se arrastra con el mouse).
+    if (isWide(context)) {
+      return SizedBox(
+        height: 280,
+        child: ListView.separated(
+          padding: EdgeInsets.symmetric(horizontal: widget.padding),
+          scrollDirection: Axis.horizontal,
+          itemCount: widget.listings.length,
+          separatorBuilder: (context, i) => const SizedBox(width: 16),
+          itemBuilder: (context, i) {
+            final l = widget.listings[i];
+            return SizedBox(
+              width: 460,
+              child: _FeaturedCard(listing: l, typeName: widget.catalog.type(l.productTypeId).name),
+            );
+          },
+        ),
+      );
+    }
     return Column(
       children: [
         SizedBox(

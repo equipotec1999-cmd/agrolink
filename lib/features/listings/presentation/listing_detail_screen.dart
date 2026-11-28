@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../shared/layout/responsive.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/utils/document_picker.dart';
 import '../../../shared/widgets/motion.dart';
@@ -61,6 +62,13 @@ class _DetailView extends ConsumerStatefulWidget {
 
 class _DetailViewState extends ConsumerState<_DetailView> {
   int _photo = 0;
+  final _galleryCtrl = PageController();
+
+  @override
+  void dispose() {
+    _galleryCtrl.dispose();
+    super.dispose();
+  }
   bool _fullSpecs = false;
 
   Listing get l => widget.listing;
@@ -266,29 +274,14 @@ class _DetailViewState extends ConsumerState<_DetailView> {
     if (mounted) showAgroSnack(context, 'Datos copiados', emoji: '📋');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogProvider);
-    final type = catalog.type(l.productTypeId);
-    final top = MediaQuery.of(context).padding.top;
-    final auth = ref.watch(authProvider);
-    final isMe = auth?.id.toString() == l.seller.id;
-    final canModerate = (auth?.canModerate ?? false) && !isMe;
-    final bar = _bottomBar(isMe: isMe, canModerate: canModerate);
-
-    return Scaffold(
-      body: Stack(
-        children: [
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 380 + top,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
+  /// Fotos de la publicación (se deslizan; en computadora también con flechas).
+  Widget _galleryView({required double counterBottom}) {
+    final count = l.gallery.isEmpty ? 1 : l.gallery.length;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
                       PageView.builder(
+                        controller: _galleryCtrl,
                         // Sin fotos reales todavía (listing publicado sin media): un solo
                         // "slide" con el arte de respaldo, en vez de dejar la pantalla en blanco.
                         itemCount: l.gallery.isEmpty ? 1 : l.gallery.length,
@@ -304,7 +297,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                         ),
                       ),
                       Positioned(
-                        bottom: 44,
+                        bottom: counterBottom,
                         right: 20,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -318,22 +311,37 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+        if (count > 1 && isWide(context)) ...[
+          Positioned(
+            left: 12,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: CircleIconButton(
+                icon: Icons.chevron_left_rounded,
+                onTap: () => _galleryCtrl.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
               ),
-              SliverToBoxAdapter(
-                child: Transform.translate(
-                  offset: const Offset(0, -28),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.cream,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
-                    ),
-                    padding: EdgeInsets.fromLTRB(20, 24, 20, bar == null ? 40 : 140),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+            ),
+          ),
+          Positioned(
+            right: 12,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: CircleIconButton(
+                icon: Icons.chevron_right_rounded,
+                onTap: () => _galleryCtrl.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Precio, datos, ficha, documentos, vendedor y acciones (igual en teléfono y computadora).
+  List<Widget> _infoChildren({required ProductType type, required bool isMe, required bool canModerate, Widget? inlineBar}) {
+    return [
                         if (l.isPreview) ...[
                           _PreviewBanner(listing: l, isOwner: isMe),
                           const SizedBox(height: 18),
@@ -379,6 +387,10 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                           ),
                         ),
                         const SizedBox(height: 20),
+                        if (inlineBar != null) ...[
+                          inlineBar,
+                          const SizedBox(height: 20),
+                        ],
                         // 5. Información principal
                         FadeSlideIn(
                           delay: const Duration(milliseconds: 140),
@@ -490,6 +502,50 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                             ),
                           ),
                         ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(catalogProvider);
+    final type = catalog.type(l.productTypeId);
+    final top = MediaQuery.of(context).padding.top;
+    final auth = ref.watch(authProvider);
+    final isMe = auth?.id.toString() == l.seller.id;
+    final canModerate = (auth?.canModerate ?? false) && !isMe;
+    final bar = _bottomBar(isMe: isMe, canModerate: canModerate);
+
+    if (isWide(context)) return _wideLayout(type: type, isMe: isMe, canModerate: canModerate, bar: bar);
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 380 + top,
+                  child: _galleryView(counterBottom: 44),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Transform.translate(
+                  offset: const Offset(0, -28),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: AppColors.cream,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
+                    ),
+                    padding: EdgeInsets.fromLTRB(20, 24, 20, bar == null ? 40 : 140),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ..._infoChildren(type: type, isMe: isMe, canModerate: canModerate),
+                        if (!l.isPreview) ...[
+                          const SizedBox(height: 28),
+                          _Recommended(listingId: l.id),
+                        ],
                       ],
                     ),
                   ),
@@ -539,6 +595,83 @@ class _DetailViewState extends ConsumerState<_DetailView> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Computadora: fotos grandes a la izquierda, datos y botones a la derecha y
+  /// recomendados abajo a todo lo ancho.
+  Widget _wideLayout({required ProductType type, required bool isMe, required bool canModerate, Widget? bar}) {
+    final pad = pagePadding(context, max: 1320);
+    return Scaffold(
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(pad, 16, pad, 16),
+                child: Row(
+                  children: [
+                    CircleIconButton(icon: Icons.arrow_back_rounded, onTap: () => context.pop()),
+                    const Spacer(),
+                    CircleIconButton(icon: Icons.ios_share_rounded, onTap: _copySummary),
+                    if (!l.isPreview) ...[
+                      const SizedBox(width: 10),
+                      FavoriteButton(listingId: l.id, size: 46),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: pad),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: AspectRatio(aspectRatio: 4 / 3, child: _galleryView(counterBottom: 16)),
+                      ),
+                    ),
+                    const SizedBox(width: 36),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: _infoChildren(
+                          type: type,
+                          isMe: isMe,
+                          canModerate: canModerate,
+                          inlineBar: bar == null
+                              ? null
+                              : Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: AppColors.line),
+                                  ),
+                                  child: bar,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!l.isPreview)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(pad, 40, pad, 48),
+                  child: _Recommended(listingId: l.id),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -866,7 +999,10 @@ class _SellerCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/users/${s.id}'),
+            child: Row(
             children: [
               CircleAvatar(
                 radius: 26,
@@ -900,7 +1036,9 @@ class _SellerCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white54),
             ],
+          ),
           ),
           const SizedBox(height: 18),
           Row(
@@ -920,17 +1058,32 @@ class _SellerCard extends StatelessWidget {
           _RatingBar(label: 'Cumplimiento', value: s.fulfillment),
           _RatingBar(label: 'Comunicación', value: s.communication),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('/sellers/${s.id}'),
-              icon: const Icon(Icons.star_outline_rounded, color: AppColors.lime, size: 18),
-              label: Text('Ver reseñas y reputación', style: AppText.label.copyWith(color: AppColors.lime)),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Colors.white24),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/users/${s.id}'),
+                  icon: const Icon(Icons.storefront_outlined, color: AppColors.lime, size: 18),
+                  label: Text('Ver perfil', style: AppText.label.copyWith(color: AppColors.lime)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.white24),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/sellers/${s.id}'),
+                  icon: const Icon(Icons.star_outline_rounded, color: AppColors.lime, size: 18),
+                  label: Text('Reseñas', style: AppText.label.copyWith(color: AppColors.lime)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.white24),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -991,6 +1144,57 @@ class _RatingBar extends StatelessWidget {
           Text(value.toStringAsFixed(1), style: AppText.label.copyWith(color: Colors.white)),
         ],
       ),
+    );
+  }
+}
+
+
+/// «Recomendados»: publicaciones parecidas (mismo tipo o categoría) al final del detalle.
+class _Recommended extends ConsumerWidget {
+  const _Recommended({required this.listingId});
+
+  final String listingId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(recommendedProvider(listingId));
+    final list = items.value ?? const <Listing>[];
+    if (items.hasValue && list.isEmpty) return const SizedBox.shrink();
+    final wide = isWide(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Recomendados para ti', style: AppText.h3),
+        const SizedBox(height: 4),
+        Text('Parecidos a esta publicación', style: AppText.muted),
+        const SizedBox(height: 14),
+        if (!items.hasValue)
+          items.hasError
+              ? Text('No pudimos cargar recomendaciones', style: AppText.muted)
+              : const Skeleton(height: 220, radius: 18)
+        else if (wide)
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: listingGridDelegate(context),
+            itemCount: list.length,
+            itemBuilder: (context, i) => ListingCard(listing: list[i], heroPrefix: 'rec-$listingId'),
+          )
+        else
+          SizedBox(
+            height: 270,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: list.length,
+              separatorBuilder: (context, i) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => SizedBox(
+                width: 170,
+                child: ListingCard(listing: list[i], heroPrefix: 'rec-$listingId'),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

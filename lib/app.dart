@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,6 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/chat/application/chat_controller.dart';
 import 'features/notifications/application/notifications_controller.dart';
-import 'shared/widgets/web_frame.dart';
 
 class AgroLinkApp extends ConsumerStatefulWidget {
   const AgroLinkApp({super.key});
@@ -38,7 +38,8 @@ class _AgroLinkAppState extends ConsumerState<AgroLinkApp> {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: router,
-      builder: (context, child) => WebFrame(child: child ?? const SizedBox.shrink()),
+      // En computadora también se arrastra con el mouse (carruseles, listas horizontales).
+      scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: PointerDeviceKind.values.toSet()),
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: const [
