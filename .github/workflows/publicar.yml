@@ -90,7 +90,7 @@ jobs:
           fi
 
       - name: Compilar APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --android-skip-build-dependency-validation
 
       - name: Subir a Releases
         run: |
