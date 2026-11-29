@@ -11,6 +11,7 @@ const _glyphAssets = {
   'cow': 'cow', 'horse': 'horse', 'sheep': 'sheep', 'goat': 'goat', 'pig': 'pig', // animales
   'hive': 'hive', 'bee': 'comb', 'crown': 'crown', 'honey': 'honey', // apicultura
   'chili': 'chili', 'fruit': 'fruit', 'leaf': 'leaf', 'sprout': 'sprout', // agricultura
+  'saddle': 'saddle', 'hat': 'hat', 'boot': 'hat', 'belt': 'saddle', // talabartería y vestimenta
   // Símbolos de interfaz (avisos cortos).
   'warning': 'warning', 'done': 'done', 'sent': 'sent', 'copied': 'copied',
   'saved': 'saved', 'timeout': 'timeout', 'unlocked': 'unlocked', 'soon': 'soon',
@@ -35,10 +36,17 @@ const _emojiToGlyph = {
   '🚚': 'truck', '💳': 'payment', '❌': 'cancel', '🌱': 'sprout',
 };
 
+/// Herramientas y equipo: se dibujan con íconos de Material (no hay símbolo de la marca aún).
+const _materialGlyphs = <String, IconData>{
+  'tools': Icons.handyman_rounded,
+  'fence': Icons.fence_rounded,
+  'tractor': Icons.agriculture_rounded,
+};
+
 /// Clave de símbolo para un emoji, o el mismo valor si no tiene reemplazo.
 String glyphKeyForEmoji(String emoji) => _emojiToGlyph[emoji.replaceAll('\uFE0F', '')] ?? emoji;
 
-bool isGlyphKey(String value) => _glyphAssets.containsKey(value);
+bool isGlyphKey(String value) => _glyphAssets.containsKey(value) || _materialGlyphs.containsKey(value);
 
 /// ¿Se dibuja con un símbolo de la marca? (clave directa o emoji con reemplazo).
 bool hasGlyph(String value) => isGlyphKey(value) || isGlyphKey(glyphKeyForEmoji(value));
@@ -60,6 +68,8 @@ class CategoryGlyph extends StatelessWidget {
     if (!isGlyphKey(key)) {
       return Text(value, style: TextStyle(fontSize: size, height: 1));
     }
+    final icon = _materialGlyphs[key];
+    if (icon != null) return Icon(icon, size: size, color: color);
     return Image.asset(
       'assets/brand/glyphs/${_glyphAssets[key]}.png',
       width: size,
@@ -82,6 +92,7 @@ const _emblemAssets = {
   'animales': 'assets/brand/emblem_animales.png',
   'apicultura': 'assets/brand/emblem_apicultura.png',
   'agricultura': 'assets/brand/emblem_agricultura.png',
+  'talabarteria': 'assets/brand/emblem_talabarteria.png',
 };
 
 bool hasCategoryEmblem(String categoryId) => _emblemAssets.containsKey(categoryId);

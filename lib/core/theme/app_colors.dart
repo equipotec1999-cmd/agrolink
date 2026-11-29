@@ -43,6 +43,8 @@ CategoryPalette paletteFor(String colorKey) {
       return const CategoryPalette(Color(0xFF6F6036), Color(0xFFC8B78A), Color(0xFFE9E4D2));
     case 'agricultura':
       return const CategoryPalette(Color(0xFF3F5A45), Color(0xFFA7B597), Color(0xFFDFE4D8));
+    case 'talabarteria':
+      return const CategoryPalette(Color(0xFF5E4636), Color(0xFFC9A982), Color(0xFFEBE0D2));
     default:
       return const CategoryPalette(Color(0xFF3B5444), Color(0xFFB3B9B0), Color(0xFFE4E6E1));
   }

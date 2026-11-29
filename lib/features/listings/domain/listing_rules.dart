@@ -33,6 +33,7 @@ List<String> unitChoices(ProductType t, PriceType? p) {
     'nucleos' => const ['núcleo'],
     'reinas' => const ['reina'],
     'plantas' => const ['planta', 'charola'],
+    'botas' => const ['par'],
     _ when _isHarvest(t) => const ['kg', 'tonelada', 'caja', 'arpilla', 'saco de 1 ton'],
     _ => const ['pieza'],
   };
@@ -47,6 +48,7 @@ List<String> lotUnits(ProductType t) {
     'nucleos' => const ['núcleos'],
     'reinas' => const ['reinas'],
     'plantas' => const ['plantas', 'charolas'],
+    'botas' => const ['pares'],
     _ when _isHarvest(t) => const ['kg', 'cajas', 'arpillas', 'sacos de 1 ton'],
     _ => const ['piezas'],
   };

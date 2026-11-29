@@ -11,6 +11,16 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.2.0',
+    date: '28 nov 2026',
+    title: 'Talabartería y equipo',
+    changes: [
+      'Nueva sección Talabartería y equipo: sillas de montar, arreos, botas, sombreros, cintos, ropa vaquera, herramientas, equipo ganadero, maquinaria y equipo apícola',
+      'Aviso dentro de la app cuando sale una versión nueva, con botón para descargarla',
+      'Las actualizaciones se instalan encima de la versión anterior',
+    ],
+  ),
+  AppRelease(
     version: '1.1.0',
     date: '27 nov 2026',
     title: 'Versión web y perfiles',
