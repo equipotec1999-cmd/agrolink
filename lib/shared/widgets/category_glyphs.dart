@@ -11,7 +11,9 @@ const _glyphAssets = {
   'cow': 'cow', 'horse': 'horse', 'sheep': 'sheep', 'goat': 'goat', 'pig': 'pig', // animales
   'hive': 'hive', 'bee': 'comb', 'crown': 'crown', 'honey': 'honey', // apicultura
   'chili': 'chili', 'fruit': 'fruit', 'leaf': 'leaf', 'sprout': 'sprout', // agricultura
-  'saddle': 'saddle', 'hat': 'hat', 'boot': 'hat', 'belt': 'saddle', // talabartería y vestimenta
+  // Talabartería y equipo (set de la marca, nov. 2026).
+  'saddle': 'saddle', 'bridle': 'bridle', 'boot': 'boot', 'hat': 'hat', 'belt': 'belt', 'shirt': 'shirt',
+  'tools': 'tools', 'fence': 'fence', 'tractor': 'tractor', 'beehive': 'beehive', 'misc': 'misc',
   // Símbolos de interfaz (avisos cortos).
   'warning': 'warning', 'done': 'done', 'sent': 'sent', 'copied': 'copied',
   'saved': 'saved', 'timeout': 'timeout', 'unlocked': 'unlocked', 'soon': 'soon',
@@ -38,9 +40,6 @@ const _emojiToGlyph = {
 
 /// Herramientas y equipo: se dibujan con íconos de Material (no hay símbolo de la marca aún).
 const _materialGlyphs = <String, IconData>{
-  'tools': Icons.handyman_rounded,
-  'fence': Icons.fence_rounded,
-  'tractor': Icons.agriculture_rounded,
 };
 
 /// Clave de símbolo para un emoji, o el mismo valor si no tiene reemplazo.
