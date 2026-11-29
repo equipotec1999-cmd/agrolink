@@ -11,6 +11,17 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.3.0',
+    date: '29 nov 2026',
+    title: 'Moderación y ubicación',
+    changes: [
+      'Al abrir la app se señala dónde activar tu ubicación',
+      'Al equipo de moderación lo invita el dueño de AgroLink: aviso en pantalla, aceptar y dictar el PIN',
+      'Avisos urgentes para moderadores: publicaciones por revisar, reportes, disputas, verificaciones y destacados',
+      'Íconos propios y color rojo para Talabartería y equipo',
+    ],
+  ),
+  AppRelease(
     version: '1.2.0',
     date: '28 nov 2026',
     title: 'Talabartería y equipo',

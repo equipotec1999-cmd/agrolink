@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/location/current_place.dart';
-import '../../../shared/widgets/location_coach.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/agrolink_logo.dart';
 import '../../../shared/widgets/category_glyphs.dart';
+import '../../../shared/widgets/location_coach.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../notifications/application/notifications_controller.dart';
 import '../../../shared/widgets/product_art.dart';
