@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/location/current_place.dart';
+import '../../../shared/widgets/location_coach.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
@@ -237,8 +238,14 @@ class _Header extends ConsumerWidget {
             children: [
               Text('Hola, $name', style: AppText.title, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
-              // Ubicación real del teléfono; si falta permiso, tocar la pide.
-              GestureDetector(
+              // Ubicación real del teléfono; si falta permiso, tocar la pide. Mientras no esté
+              // activa, al abrir la app se señala con un globo para que el usuario la active.
+              LocationCoach(
+                show: place.status == PlaceStatus.noPermission ||
+                    place.status == PlaceStatus.blocked ||
+                    place.status == PlaceStatus.serviceOff,
+                onActivate: () => ref.read(currentPlaceProvider.notifier).request(),
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: place.status == PlaceStatus.ready || place.status == PlaceStatus.loading
                     ? null
@@ -263,6 +270,7 @@ class _Header extends ConsumerWidget {
                     ),
                   ],
                 ),
+              ),
               ),
             ],
           ),

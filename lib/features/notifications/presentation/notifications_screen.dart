@@ -103,7 +103,11 @@ class _Tile extends StatelessWidget {
         decoration: BoxDecoration(
           color: n.read ? AppColors.cream : AppColors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: n.read ? AppColors.line : AppColors.forest),
+          // Avisos urgentes de moderación sin leer: borde rojo para que resalten.
+          border: Border.all(
+            color: n.read ? AppColors.line : (n.isModeration ? AppColors.danger : AppColors.forest),
+            width: !n.read && n.isModeration ? 1.6 : 1,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +117,11 @@ class _Tile extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(16)),
-              child: CategoryGlyph(value: n.emoji, size: 24, color: n.read ? AppColors.muted : AppColors.lime),
+              child: CategoryGlyph(
+                value: n.emoji,
+                size: 24,
+                color: n.read ? AppColors.muted : (n.isModeration ? AppColors.danger : AppColors.lime),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(

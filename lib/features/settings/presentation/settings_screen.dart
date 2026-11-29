@@ -11,6 +11,7 @@ import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../legal/presentation/legal_screens.dart';
+import '../../team/data/team_repository.dart';
 import '../data/account_repository.dart';
 import '../domain/app_releases.dart';
 
@@ -167,13 +168,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 18),
             ],
-            if (!(user?.canModerate ?? false)) ...[
+            // Solo aparece si el dueño de AgroLink te invitó (nadie puede pedir unirse por su cuenta).
+            if (!(user?.canModerate ?? false) && (ref.watch(myModeratorInvitationProvider).value?.invited ?? false)) ...[
               const Text('Equipo', style: AppText.h3),
               const SizedBox(height: 10),
               _Tile(
                 icon: Icons.shield_outlined,
-                label: 'Unirme a moderación',
-                detail: 'Genera un código para que te agreguen como moderador',
+                label: 'Invitación a moderación',
+                detail: 'Te invitaron al equipo: acepta y dicta tu PIN al dueño',
                 onTap: () => context.push('/team/join'),
               ),
               const SizedBox(height: 18),

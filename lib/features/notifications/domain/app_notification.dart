@@ -35,15 +35,17 @@ class AppNotification {
         'dispute_resolved' => 'shield',
         'verification_approved' => 'done',
         'verification_rejected' => 'shield',
+        'moderator_invited' => 'shield',
+        'mod_report' || 'mod_dispute' => 'flag',
+        'mod_listing_review' || 'mod_verification' || 'mod_featured' => 'warning',
         _ => 'bell',
       };
 
-  /// A dónde lleva al tocarla (hoy todas las notificaciones son de una conversación).
-  String? get route => type.startsWith('verification_')
-      ? '/verification'
-      : (operationId != null && (type == 'operation_updated' || type == 'review_received' || type.startsWith('dispute_'))
-          ? '/operations/$operationId'
-          : (conversationId == null ? null : '/chat/$conversationId'));
+  /// A dónde lleva al tocarla.
+  String? get route => notificationRoute(type, conversationId: conversationId, operationId: operationId);
+
+  /// Aviso urgente para el equipo de moderación.
+  bool get isModeration => type.startsWith('mod_');
 
   AppNotification asRead() => AppNotification(
         id: id,
@@ -56,3 +58,14 @@ class AppNotification {
         read: true,
       );
 }
+
+/// Ruta a la que lleva una notificación (también la usan los push).
+String? notificationRoute(String type, {String? conversationId, String? operationId}) {
+  if (type == 'moderator_invited') return '/team/join';
+  if (type.startsWith('mod_')) return '/moderation';
+  if (type.startsWith('verification_')) return '/verification';
+  final isOp = type == 'operation_updated' || type == 'review_received' || type.startsWith('dispute_');
+  if (isOp && operationId != null && operationId.isNotEmpty) return '/operations/$operationId';
+  return (conversationId == null || conversationId.isEmpty) ? null : '/chat/$conversationId';
+}
+

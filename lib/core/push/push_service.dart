@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/notifications/domain/app_notification.dart';
 import '../network/api_client.dart';
 
 /// Notificaciones push (Firebase Cloud Messaging). Es null cuando Firebase no está
@@ -104,11 +105,12 @@ class PushService {
   }
 
   String? _routeOf(RemoteMessage m) {
-    final operation = m.data['operation_id'];
-    final type = '${m.data['type'] ?? ''}';
-    final isOp = type == 'operation_updated' || type == 'review_received' || type.startsWith('dispute_');
-    if (isOp && operation is String && operation.isNotEmpty) return '/operations/$operation';
-    final conversation = m.data['conversation_id'];
-    return (conversation is String && conversation.isNotEmpty) ? '/chat/$conversation' : null;
+    String? str(Object? v) => v is String && v.isNotEmpty ? v : null;
+    return notificationRoute(
+      '${m.data['type'] ?? ''}',
+      conversationId: str(m.data['conversation_id']),
+      operationId: str(m.data['operation_id']),
+    );
   }
+
 }

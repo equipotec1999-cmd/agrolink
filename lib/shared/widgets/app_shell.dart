@@ -10,6 +10,7 @@ import '../../features/chat/application/chat_controller.dart';
 import '../../features/legal/presentation/legal_screens.dart';
 import '../../features/my_listings/data/my_listings_repository.dart';
 import '../../features/settings/data/account_repository.dart';
+import '../../features/team/presentation/moderator_invite_listener.dart';
 import '../../features/verification/presentation/verification_congrats.dart';
 import '../layout/responsive.dart';
 import 'agro_widgets.dart';
@@ -58,7 +59,9 @@ class AppShell extends StatelessWidget {
       );
     }
 
-    return TermsGate(child: UpdateGate(child: VerificationCongratsListener(child: body)));
+    return TermsGate(
+      child: UpdateGate(child: ModeratorInviteListener(child: VerificationCongratsListener(child: body))),
+    );
   }
 }
 
