@@ -48,8 +48,12 @@ String glyphKeyForEmoji(String emoji) => _emojiToGlyph[emoji.replaceAll('\uFE0F'
 
 bool isGlyphKey(String value) => _glyphAssets.containsKey(value) || _materialGlyphs.containsKey(value);
 
+/// Clave de ícono que manda el backend pero esta versión de la app aún no conoce
+/// (p.ej. una categoría nueva): se dibuja un ícono genérico, nunca la palabra en inglés.
+bool _isUnknownKey(String value) => RegExp(r'^[a-z][a-z_]*$').hasMatch(value) && !isGlyphKey(value);
+
 /// ¿Se dibuja con un símbolo de la marca? (clave directa o emoji con reemplazo).
-bool hasGlyph(String value) => isGlyphKey(value) || isGlyphKey(glyphKeyForEmoji(value));
+bool hasGlyph(String value) => isGlyphKey(value) || isGlyphKey(glyphKeyForEmoji(value)) || _isUnknownKey(value);
 
 /// Si `value` es una clave reconocida, dibuja el símbolo de la marca. Si no,
 /// se asume que ya es un emoji suelto (adornos de UI que no vienen del
@@ -65,6 +69,7 @@ class CategoryGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final key = isGlyphKey(value) ? value : glyphKeyForEmoji(value);
+    if (_isUnknownKey(value)) return Icon(Icons.inventory_2_rounded, size: size * 0.9, color: color);
     if (!isGlyphKey(key)) {
       return Text(value, style: TextStyle(fontSize: size, height: 1));
     }
