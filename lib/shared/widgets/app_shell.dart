@@ -15,6 +15,7 @@ import '../layout/responsive.dart';
 import 'agro_widgets.dart';
 import 'agrolink_logo.dart';
 import 'motion.dart';
+import 'update_gate.dart';
 import 'web_frame.dart';
 
 /// Contenedor con barra de navegación flotante y botón central "Publicar".
@@ -57,7 +58,7 @@ class AppShell extends StatelessWidget {
       );
     }
 
-    return TermsGate(child: VerificationCongratsListener(child: body));
+    return TermsGate(child: UpdateGate(child: VerificationCongratsListener(child: body)));
   }
 }
 

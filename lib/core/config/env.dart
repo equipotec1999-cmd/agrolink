@@ -22,4 +22,14 @@ class Env {
     'APK_LITE_URL',
     defaultValue: 'https://github.com/equipotec1999-cmd/agrolink/releases/latest/download/agrolink-lite.apk',
   );
+
+  /// Número de compilación que pone GitHub Actions (`--dart-define=BUILD_NUMBER=...`).
+  /// 0 = compilación local (flutter run): no se buscan actualizaciones.
+  static const buildNumber = int.fromEnvironment('BUILD_NUMBER', defaultValue: 0);
+
+  /// Archivo que publica GitHub Actions con el número de la última compilación.
+  static const versionJsonUrl = String.fromEnvironment(
+    'VERSION_JSON_URL',
+    defaultValue: 'https://github.com/equipotec1999-cmd/agrolink/releases/latest/download/version.json',
+  );
 }

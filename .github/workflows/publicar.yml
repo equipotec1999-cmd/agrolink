@@ -97,7 +97,7 @@ jobs:
           fi
 
       - name: Compilar APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --android-skip-build-dependency-validation
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --android-skip-build-dependency-validation --build-number=$((100 + ${{ github.run_number }})) --dart-define=BUILD_NUMBER=$((100 + ${{ github.run_number }}))
 
       - name: Subir a Releases
         run: |
@@ -168,10 +168,13 @@ jobs:
 
       - name: Compilar APK Lite
         working-directory: lite
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --android-skip-build-dependency-validation
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --android-skip-build-dependency-validation --build-number=$((100 + ${{ github.run_number }})) --dart-define=BUILD_NUMBER=$((100 + ${{ github.run_number }}))
 
       - name: Subir a Releases
         run: |
           VERSION=$(grep -E '^version:' oficial/pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
           cp lite/build/app/outputs/flutter-apk/app-release.apk agrolink-lite.apk
           gh release upload "v$VERSION" agrolink-lite.apk --clobber --repo "$GITHUB_REPOSITORY"
+          # Aviso de actualización: las apps comparan su número con este archivo.
+          printf '{"build": %d, "version": "%s"}\n' $((100 + ${{ github.run_number }})) "$VERSION" > version.json
+          gh release upload "v$VERSION" version.json --clobber --repo "$GITHUB_REPOSITORY"
