@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'app_tour.dart';
 
 /// Señala el texto de la ubicación (arriba a la izquierda del inicio) con un pulso y un globo
 /// «Activa tu ubicación» mientras no esté activa. Se muestra cada vez que se abre la app hasta
@@ -24,11 +25,13 @@ class _LocationCoachState extends State<LocationCoach> with SingleTickerProvider
   final _portal = OverlayPortalController();
   late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat();
 
-  bool get _visible => widget.show && !_dismissed;
+  // Espera a que termine el recorrido de bienvenida para no encimarse.
+  bool get _visible => widget.show && !_dismissed && !AppTour.active.value;
 
   @override
   void initState() {
     super.initState();
+    AppTour.active.addListener(_sync);
     _sync();
   }
 
@@ -42,8 +45,9 @@ class _LocationCoachState extends State<LocationCoach> with SingleTickerProvider
     // Un momento después de abrir, para que no salga encima de la animación de entrada.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      if (mounted) setState(() {});
       if (_visible) {
-        await Future.delayed(const Duration(milliseconds: 600));
+        await Future.delayed(const Duration(milliseconds: 1400));
         if (mounted && _visible && !_portal.isShowing) _portal.show();
       } else if (_portal.isShowing) {
         _portal.hide();
@@ -53,6 +57,7 @@ class _LocationCoachState extends State<LocationCoach> with SingleTickerProvider
 
   @override
   void dispose() {
+    AppTour.active.removeListener(_sync);
     _pulse.dispose();
     super.dispose();
   }

@@ -11,6 +11,14 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.4.0',
+    date: '1 dic 2026',
+    title: 'Bienvenida',
+    changes: [
+      'Recorrido corto la primera vez que abres la app: señala buscar, categorías, avisos, publicar, mensajes y perfil',
+    ],
+  ),
+  AppRelease(
     version: '1.3.0',
     date: '29 nov 2026',
     title: 'Moderación y ubicación',

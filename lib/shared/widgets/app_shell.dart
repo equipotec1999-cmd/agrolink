@@ -16,6 +16,7 @@ import '../layout/responsive.dart';
 import 'agro_widgets.dart';
 import 'agrolink_logo.dart';
 import 'motion.dart';
+import 'app_tour.dart';
 import 'update_gate.dart';
 import 'web_frame.dart';
 
@@ -87,6 +88,7 @@ class _AgroNavBar extends ConsumerWidget {
       final (icon, label) = _items[i];
       final active = i == index;
       return Expanded(
+        key: i == 2 ? TourKeys.messages : (i == 3 ? TourKeys.profile : null),
         child: Pressable(
           scale: 0.9,
           onTap: () {
@@ -174,7 +176,7 @@ class _AgroNavBar extends ConsumerWidget {
             children: [
               item(0),
               item(1),
-              _PublishButton(onTap: onPublish),
+              _PublishButton(key: TourKeys.publish, onTap: onPublish),
               item(2),
               item(3),
             ],
@@ -186,7 +188,7 @@ class _AgroNavBar extends ConsumerWidget {
 }
 
 class _PublishButton extends StatelessWidget {
-  const _PublishButton({required this.onTap});
+  const _PublishButton({super.key, required this.onTap});
   final VoidCallback onTap;
 
   @override
@@ -228,6 +230,7 @@ class _SideNav extends ConsumerWidget {
     final unread = ref.watch(unreadCountProvider);
 
     Widget item({
+      Key? key,
       required IconData icon,
       required String label,
       required bool active,
@@ -235,6 +238,7 @@ class _SideNav extends ConsumerWidget {
       int badge = 0,
     }) {
       return Padding(
+        key: key,
         padding: const EdgeInsets.only(bottom: 4),
         child: Material(
           color: active ? AppColors.forest.withValues(alpha: 0.28) : Colors.transparent,
@@ -304,18 +308,19 @@ class _SideNav extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 28),
-              AgroButton(label: 'Publicar', icon: Icons.add_rounded, tone: ButtonTone.lime, height: 50, onTap: onPublish),
+              AgroButton(key: TourKeys.publish, label: 'Publicar', icon: Icons.add_rounded, tone: ButtonTone.lime, height: 50, onTap: onPublish),
               const SizedBox(height: 22),
               item(icon: Icons.home_outlined, label: 'Inicio', active: index == 0, onTap: () => go(0)),
               item(icon: Icons.search_rounded, label: 'Buscar', active: index == 1, onTap: () => go(1)),
               item(
+                key: TourKeys.messages,
                 icon: Icons.chat_bubble_outline_rounded,
                 label: 'Mensajes',
                 active: index == 2,
                 badge: unread,
                 onTap: () => go(2),
               ),
-              item(icon: Icons.person_outline_rounded, label: 'Perfil', active: index == 3, onTap: () => go(3)),
+              item(key: TourKeys.profile, icon: Icons.person_outline_rounded, label: 'Perfil', active: index == 3, onTap: () => go(3)),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(color: AppColors.line, height: 1),

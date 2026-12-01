@@ -10,6 +10,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/agrolink_logo.dart';
 import '../../../shared/widgets/category_glyphs.dart';
+import '../../../shared/widgets/app_tour.dart';
 import '../../../shared/widgets/location_coach.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../notifications/application/notifications_controller.dart';
@@ -32,6 +33,15 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int? _radius = 100;
+
+  @override
+  void initState() {
+    super.initState();
+    // Recorrido de bienvenida (solo la primera vez en este dispositivo).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppTour.maybeStart(context);
+    });
+  }
 
   void _openCategory(String id) {
     ref.read(searchFiltersProvider.notifier).setCategory(id);
@@ -84,12 +94,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 padding: EdgeInsets.fromLTRB(pad, 22, pad, 0),
                 child: FadeSlideIn(
                   delay: const Duration(milliseconds: 80),
-                  child: _SearchLauncher(onTap: () => context.go('/search')),
+                  child: KeyedSubtree(
+                    key: TourKeys.search,
+                    child: _SearchLauncher(onTap: () => context.go('/search')),
+                  ),
                 ),
               ),
             ),
             SliverToBoxAdapter(
               child: SizedBox(
+                key: TourKeys.categories,
                 height: 196,
                 child: ListView.separated(
                   padding: EdgeInsets.fromLTRB(pad, 22, pad, 0),
@@ -281,6 +295,7 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(width: 10),
         CircleIconButton(
+          key: TourKeys.bell,
           icon: Icons.notifications_none_rounded,
           badge: unread > 0,
           onTap: () => context.push('/notifications'),
