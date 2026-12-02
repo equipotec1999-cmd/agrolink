@@ -11,6 +11,16 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.5.1',
+    date: '2 dic 2026',
+    title: 'Web para computadora',
+    changes: [
+      'En computadora, todas las pantallas muestran la barra lateral y usan el ancho de la pantalla, sin franjas a los lados',
+      'Entrar y registrarse en computadora: panel de la marca a la izquierda y el formulario a la derecha',
+      'Se arregló el cuadro de calificar, que salía con fondo blanco y letras blancas',
+    ],
+  ),
+  AppRelease(
     version: '1.5.0',
     date: '2 dic 2026',
     title: 'Estadísticas',

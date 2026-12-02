@@ -72,15 +72,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     routes: [
       GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
-      GoRoute(path: '/login', pageBuilder: (context, state) => _fadePage(state, const ReadableWidth(maxWidth: 560, child: LoginScreen()))),
+      GoRoute(path: '/login', pageBuilder: (context, state) => _fadePage(state, const ReadableWidth(brand: true, child: LoginScreen()))),
       GoRoute(
         path: '/two-factor',
         // Sin token pendiente (p. ej. recarga de la app) no hay nada que verificar: a iniciar sesión.
         redirect: (context, state) => state.extra is String ? null : '/login',
-        builder: (context, state) => ReadableWidth(child: TwoFactorChallengeScreen(challengeToken: state.extra! as String)),
+        builder: (context, state) => ReadableWidth(brand: true, child: TwoFactorChallengeScreen(challengeToken: state.extra! as String)),
       ),
-      GoRoute(path: '/register', builder: (context, state) => const ReadableWidth(child: RegisterScreen())),
-      GoRoute(path: '/forgot-password', builder: (context, state) => const ReadableWidth(child: ForgotPasswordScreen())),
+      GoRoute(path: '/register', builder: (context, state) => const ReadableWidth(brand: true, child: RegisterScreen())),
+      GoRoute(path: '/forgot-password', builder: (context, state) => const ReadableWidth(brand: true, child: ForgotPasswordScreen())),
       GoRoute(
         path: '/verify-contact',
         builder: (context, state) {
@@ -101,10 +101,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/inbox', builder: (context, state) => const ReadableWidth(maxWidth: 980, child: InboxScreen())),
+            GoRoute(path: '/inbox', builder: (context, state) => const ReadableWidth(maxWidth: 1100, nav: false, child: InboxScreen())),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/profile', builder: (context, state) => const ReadableWidth(maxWidth: 980, child: ProfileScreen())),
+            GoRoute(path: '/profile', builder: (context, state) => const ReadableWidth(maxWidth: 1100, nav: false, child: ProfileScreen())),
           ]),
         ],
       ),
@@ -132,7 +132,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/create', pageBuilder: (context, state) => _sheetPage(state, const ReadableWidth(child: CreateListingScreen()))),
       GoRoute(
         path: '/chat/:id',
-        builder: (context, state) => ReadableWidth(child: ChatScreen(conversationId: state.pathParameters['id']!)),
+        builder: (context, state) => ReadableWidth(maxWidth: 1000, child: ChatScreen(conversationId: state.pathParameters['id']!)),
       ),
       GoRoute(path: '/moderation', builder: (context, state) => const ReadableWidth(child: ModerationScreen())),
       GoRoute(path: '/moderation/reports/:id/thread', builder: (context, state) => ReadableWidth(child: ReportThreadScreen(reportId: state.pathParameters['id']!))),
@@ -141,8 +141,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/operations/:id', builder: (context, state) => ReadableWidth(child: OperationDetailScreen(operationId: state.pathParameters['id']!))),
       GoRoute(path: '/sales', builder: (context, state) => const ReadableWidth(child: OperationsScreen(role: OperationRole.seller))),
       GoRoute(path: '/users/:id', builder: (context, state) => UserProfileScreen(userId: state.pathParameters['id']!)),
-      GoRoute(path: '/favorites', builder: (context, state) => const FavoritesScreen()),
-      GoRoute(path: '/stats', builder: (context, state) => const StatsScreen()),
+      GoRoute(path: '/favorites', builder: (context, state) => const ReadableWidth(maxWidth: 1400, child: FavoritesScreen())),
+      GoRoute(path: '/stats', builder: (context, state) => const ReadableWidth(maxWidth: 1200, child: StatsScreen())),
       GoRoute(path: '/notifications', builder: (context, state) => const ReadableWidth(child: NotificationsScreen())),
       GoRoute(
         path: '/legal/:doc',

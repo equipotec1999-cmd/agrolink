@@ -202,7 +202,7 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.bone,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _ReviewSheet(operation: o),
     );

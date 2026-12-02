@@ -38,10 +38,10 @@ class AppShell extends StatelessWidget {
       body = Scaffold(
         body: Row(
           children: [
-            _SideNav(index: shell.currentIndex, onSelect: select, onPublish: () => context.push('/create')),
+            SideNav(index: shell.currentIndex, onSelect: select, onPublish: () => context.push('/create'), withTourKeys: true),
             Expanded(
               child: MediaQuery(
-                data: MediaQuery.of(context).copyWith(size: Size(size.width - _SideNav.width, size.height)),
+                data: MediaQuery.of(context).copyWith(size: Size(size.width - SideNav.width, size.height)),
                 child: shell,
               ),
             ),
@@ -216,14 +216,25 @@ class _PublishButton extends StatelessWidget {
 }
 
 /// Barra lateral para computadora: logo, Publicar, secciones y accesos rápidos.
-class _SideNav extends ConsumerWidget {
-  const _SideNav({required this.index, required this.onSelect, required this.onPublish});
+/// Barra lateral de computadora. También la usan las pantallas abiertas fuera de las pestañas
+/// (ajustes, ventas, chat…) para que en la web no parezcan una app de celular.
+class SideNav extends ConsumerWidget {
+  const SideNav({
+    super.key,
+    required this.index,
+    required this.onSelect,
+    required this.onPublish,
+    this.withTourKeys = false,
+  });
 
   static const width = 252.0;
 
   final int index;
   final ValueChanged<int> onSelect;
   final VoidCallback onPublish;
+
+  /// Solo la barra de las pestañas lleva las llaves del recorrido (no pueden repetirse).
+  final bool withTourKeys;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -308,19 +319,19 @@ class _SideNav extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 28),
-              AgroButton(key: TourKeys.publish, label: 'Publicar', icon: Icons.add_rounded, tone: ButtonTone.lime, height: 50, onTap: onPublish),
+              AgroButton(key: withTourKeys ? TourKeys.publish : null, label: 'Publicar', icon: Icons.add_rounded, tone: ButtonTone.lime, height: 50, onTap: onPublish),
               const SizedBox(height: 22),
               item(icon: Icons.home_outlined, label: 'Inicio', active: index == 0, onTap: () => go(0)),
               item(icon: Icons.search_rounded, label: 'Buscar', active: index == 1, onTap: () => go(1)),
               item(
-                key: TourKeys.messages,
+                key: withTourKeys ? TourKeys.messages : null,
                 icon: Icons.chat_bubble_outline_rounded,
                 label: 'Mensajes',
                 active: index == 2,
                 badge: unread,
                 onTap: () => go(2),
               ),
-              item(key: TourKeys.profile, icon: Icons.person_outline_rounded, label: 'Perfil', active: index == 3, onTap: () => go(3)),
+              item(key: withTourKeys ? TourKeys.profile : null, icon: Icons.person_outline_rounded, label: 'Perfil', active: index == 3, onTap: () => go(3)),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(color: AppColors.line, height: 1),
