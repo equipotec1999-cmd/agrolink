@@ -172,6 +172,7 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             _MenuTile(icon: Icons.shopping_bag_outlined, label: 'Mis compras', onTap: () => context.push('/purchases')),
             _MenuTile(icon: Icons.storefront_outlined, label: 'Mis ventas', onTap: () => context.push('/sales')),
+            _MenuTile(icon: Icons.insights_rounded, label: 'Estadísticas', onTap: () => context.push('/stats')),
             if ((user?.canModerate ?? false) || (user?.canReviewDocuments ?? false))
               _MenuTile(icon: Icons.shield_outlined, label: 'Moderación', onTap: () => context.push('/moderation')),
             if (user?.canManageRules ?? false)

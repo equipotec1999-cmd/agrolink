@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/settings/presentation/about_screen.dart';
+import '../../features/stats/presentation/stats_screen.dart';
 import '../../shared/layout/responsive.dart';
 import '../../features/team/presentation/team_screens.dart';
 import '../../features/admin/presentation/compliance_rules_screen.dart';
@@ -141,6 +142,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sales', builder: (context, state) => const ReadableWidth(child: OperationsScreen(role: OperationRole.seller))),
       GoRoute(path: '/users/:id', builder: (context, state) => UserProfileScreen(userId: state.pathParameters['id']!)),
       GoRoute(path: '/favorites', builder: (context, state) => const FavoritesScreen()),
+      GoRoute(path: '/stats', builder: (context, state) => const StatsScreen()),
       GoRoute(path: '/notifications', builder: (context, state) => const ReadableWidth(child: NotificationsScreen())),
       GoRoute(
         path: '/legal/:doc',

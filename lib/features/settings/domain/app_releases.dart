@@ -11,6 +11,14 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.5.0',
+    date: '2 dic 2026',
+    title: 'Estadísticas',
+    changes: [
+      'Nueva sección Estadísticas en tu perfil: ingresos y ventas por mes, ticket promedio, compras, conversión, ventas por categoría, estado de tus ventas y tus publicaciones con mejor desempeño',
+    ],
+  ),
+  AppRelease(
     version: '1.4.0',
     date: '1 dic 2026',
     title: 'Bienvenida',
