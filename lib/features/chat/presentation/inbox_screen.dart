@@ -70,13 +70,77 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                       separatorBuilder: (context, i) => const SizedBox(height: 10),
                       itemBuilder: (context, i) => FadeSlideIn(
                         delay: Duration(milliseconds: 50 * i),
-                        child: _ConversationTile(conversation: list[i]),
+                        child: _DeletableTile(conversation: list[i]),
                       ),
                     ),
                     ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Confirma y borra un chat (solo para mí). Devuelve true si se borró.
+Future<bool> confirmDeleteChat(BuildContext context, WidgetRef ref, Conversation c) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('¿Borrar este chat?'),
+      content: Text(
+        'Se borra solo para ti: ${c.counterpart} lo seguirá viendo. '
+        'Tus compras y ventas de este chat siguen en tu perfil. Si te vuelve a escribir, el chat reaparece.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Cancelar')),
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(true),
+          child: const Text('Borrar', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return false;
+  try {
+    await ref.read(chatProvider.notifier).delete(c.id);
+    if (context.mounted) showAgroSnack(context, 'Chat borrado', emoji: '🗑️');
+    return true;
+  } catch (_) {
+    if (context.mounted) showAgroSnack(context, 'No se pudo borrar el chat. Intenta de nuevo.', emoji: '⚠️');
+    return false;
+  }
+}
+
+/// Desliza a la izquierda (o mantén presionado / clic derecho) para borrar el chat.
+class _DeletableTile extends ConsumerWidget {
+  const _DeletableTile({required this.conversation});
+  final Conversation conversation;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Dismissible(
+      key: ValueKey('conv-${conversation.id}'),
+      direction: DismissDirection.endToStart,
+      // El controlador ya la quita de la lista; aquí solo se confirma.
+      confirmDismiss: (_) => confirmDeleteChat(context, ref, conversation),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 22),
+        decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(16)),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.delete_outline_rounded, color: Colors.white),
+            SizedBox(width: 6),
+            Text('Borrar', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+      child: GestureDetector(
+        onLongPress: () => confirmDeleteChat(context, ref, conversation),
+        onSecondaryTap: () => confirmDeleteChat(context, ref, conversation),
+        child: _ConversationTile(conversation: conversation),
       ),
     );
   }

@@ -87,6 +87,18 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
+  /// Borra el chat para mí: sale de la bandeja de inmediato. Si el servidor falla, vuelve.
+  Future<void> delete(String id) async {
+    final before = state.conversations;
+    state = state.copyWith(conversations: [for (final c in before) if (c.id != id) c]);
+    try {
+      await ref.read(chatRepositoryProvider).deleteConversation(id);
+    } catch (e) {
+      if (ref.mounted) state = state.copyWith(conversations: before);
+      rethrow;
+    }
+  }
+
   /// Abre (o crea) la conversación ligada a una publicación. Lanza ApiException
   /// si el servidor la rechaza (p. ej. es tu propia publicación).
   Future<String> openFor(Listing l) async {

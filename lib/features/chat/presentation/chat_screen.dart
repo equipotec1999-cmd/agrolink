@@ -13,6 +13,7 @@ import '../../moderation/data/moderation_repository.dart';
 import '../../moderation/presentation/report_sheet.dart';
 import '../application/chat_controller.dart';
 import '../domain/chat.dart';
+import 'inbox_screen.dart';
 import 'location_sheet.dart';
 import 'offer_sheet.dart';
 import '../../../core/utils/poller.dart';
@@ -112,7 +113,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       body: Column(
         children: [
-          _ChatHeader(conversation: c, onReport: () => _reportUser(c)),
+          _ChatHeader(
+            conversation: c,
+            onReport: () => _reportUser(c),
+            onDelete: () async {
+              if (await confirmDeleteChat(context, ref, c) && context.mounted) context.pop();
+            },
+          ),
           if (operationId != null) _OperationBanner(operationId: operationId),
           Expanded(
             child: !c.messagesLoaded
@@ -167,9 +174,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 }
 
 class _ChatHeader extends StatelessWidget {
-  const _ChatHeader({required this.conversation, required this.onReport});
+  const _ChatHeader({required this.conversation, required this.onReport, required this.onDelete});
   final Conversation conversation;
   final VoidCallback onReport;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +229,13 @@ class _ChatHeader extends StatelessWidget {
                       ),
                     ),
                   ),
+                  CircleIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    background: AppColors.cream,
+                    size: 42,
+                    onTap: onDelete,
+                  ),
+                  const SizedBox(width: 6),
                   CircleIconButton(
                     icon: Icons.flag_outlined,
                     background: AppColors.cream,

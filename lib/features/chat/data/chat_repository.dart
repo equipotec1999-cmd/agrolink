@@ -32,6 +32,9 @@ abstract interface class ChatRepository {
 
   /// action: 'accept' | 'reject' | 'cancel'. Devuelve la oferta ya actualizada.
   Future<Offer> respondOffer(String offerId, String action);
+
+  /// Borra el chat solo para mí (la otra persona lo conserva).
+  Future<void> deleteConversation(String conversationId);
 }
 
 /// Se sobreescribe en main.dart con la implementación real; este default solo
@@ -50,6 +53,11 @@ class ApiChatRepository implements ChatRepository {
 
   /// Id del usuario con sesión: define cuáles mensajes son "míos".
   final int Function() myId;
+
+  @override
+  Future<void> deleteConversation(String conversationId) async {
+    await _client.delete('/conversations/$conversationId');
+  }
 
   @override
   Future<List<Conversation>> conversations() async {

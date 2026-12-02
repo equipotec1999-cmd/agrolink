@@ -11,6 +11,15 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.5.2',
+    date: '2 dic 2026',
+    title: 'Borrar chats',
+    changes: [
+      'Ya puedes borrar chats: desliza a la izquierda, mantén presionado o usa el botón de basura dentro del chat',
+      'Se borra solo para ti; si te vuelven a escribir, el chat reaparece con lo nuevo',
+    ],
+  ),
+  AppRelease(
     version: '1.5.1',
     date: '2 dic 2026',
     title: 'Web para computadora',
