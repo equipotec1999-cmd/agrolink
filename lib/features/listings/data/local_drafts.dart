@@ -174,6 +174,9 @@ Map<String, dynamic> draftToJson(ListingDraft d, {List<String>? photos}) => {
       'lot_unit': d.lotUnit,
       'head_count': d.headCount,
       'avg_weight': d.avgWeight,
+      'seller_delivery': d.sellerDelivery,
+      'delivery_cost': d.deliveryCost,
+      'delivery_radius_km': d.deliveryRadiusKm,
     };
 
 ListingDraft draftFromJson(Map<String, dynamic> j, {List<DraftDocument> documents = const []}) {
@@ -204,6 +207,9 @@ ListingDraft draftFromJson(Map<String, dynamic> j, {List<DraftDocument> document
     lotUnit: j['lot_unit'] as String? ?? '',
     headCount: j['head_count'] as String? ?? '',
     avgWeight: j['avg_weight'] as String? ?? '',
+    sellerDelivery: j['seller_delivery'] == true,
+    deliveryCost: j['delivery_cost'] as String? ?? '',
+    deliveryRadiusKm: j['delivery_radius_km'] as String? ?? '',
   );
 }
 

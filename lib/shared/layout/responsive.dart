@@ -48,9 +48,13 @@ class ReadableWidth extends StatelessWidget {
   final bool brand;
 
   static const _tabs = ['/home', '/search', '/inbox', '/profile'];
+
+  /// Pantallas que cuelgan de Perfil: la barra marca «Perfil» mientras estás en ellas.
+  /// Favoritos, Notificaciones y Configuración NO van aquí: tienen su propio renglón en la
+  /// barra y se marcan solas (si estuvieran, se verían dos apartados activos a la vez).
   static const _profileRoutes = [
-    '/profile', '/settings', '/sales', '/purchases', '/stats', '/security', '/verification', '/favorites',
-    '/notifications', '/saved-searches', '/about', '/team', '/moderation', '/compliance-rules', '/operations',
+    '/profile', '/sales', '/purchases', '/stats', '/security', '/verification',
+    '/saved-searches', '/about', '/team', '/moderation', '/compliance-rules', '/operations',
   ];
 
   int _navIndex(BuildContext context) {

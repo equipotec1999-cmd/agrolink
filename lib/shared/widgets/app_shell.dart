@@ -215,6 +215,9 @@ class _PublishButton extends StatelessWidget {
   }
 }
 
+/// Pantallas de la barra lateral que no son pestañas: entre ellas se reemplaza en vez de apilar.
+const _extras = {'/favorites', '/notifications', '/settings'};
+
 /// Barra lateral para computadora: logo, Publicar, secciones y accesos rápidos.
 /// Barra lateral de computadora. También la usan las pantallas abiertas fuera de las pestañas
 /// (ajustes, ventas, chat…) para que en la web no parezcan una app de celular.
@@ -239,6 +242,28 @@ class SideNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(unreadCountProvider);
+
+    // Ruta actual: con esto se marca el apartado en el que ya estás y, sobre todo, no se
+    // vuelve a apilar la misma pantalla al tocarlo otra vez (eso era lo que en la web
+    // parecía que la página se reiniciaba a cada rato).
+    String path;
+    try {
+      path = GoRouterState.of(context).uri.path;
+    } catch (_) {
+      path = '';
+    }
+
+    /// Abre una pantalla de fuera de las pestañas. Si ya estás en ella, no hace nada.
+    void open(String route) {
+      if (path == route) return;
+      // Reemplaza en vez de apilar cuando se salta entre estas pantallas: así «atrás»
+      // regresa a la pestaña y no a la pantalla anterior de la barra.
+      if (_extras.contains(path)) {
+        context.pushReplacement(route);
+      } else {
+        context.push(route);
+      }
+    }
 
     Widget item({
       Key? key,
@@ -336,14 +361,24 @@ class SideNav extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(color: AppColors.line, height: 1),
               ),
-              item(icon: Icons.favorite_border_rounded, label: 'Favoritos', active: false, onTap: () => context.push('/favorites')),
+              item(
+                icon: Icons.favorite_border_rounded,
+                label: 'Favoritos',
+                active: path == '/favorites',
+                onTap: () => open('/favorites'),
+              ),
               item(
                 icon: Icons.notifications_none_rounded,
                 label: 'Notificaciones',
-                active: false,
-                onTap: () => context.push('/notifications'),
+                active: path == '/notifications',
+                onTap: () => open('/notifications'),
               ),
-              item(icon: Icons.settings_outlined, label: 'Configuración', active: false, onTap: () => context.push('/settings')),
+              item(
+                icon: Icons.settings_outlined,
+                label: 'Configuración',
+                active: path == '/settings',
+                onTap: () => open('/settings'),
+              ),
               const Spacer(),
               if (kIsWeb) ...[
                 Text('Descarga para Android', style: AppText.label.copyWith(color: AppColors.bone.withValues(alpha: 0.6))),

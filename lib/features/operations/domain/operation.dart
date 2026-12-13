@@ -109,6 +109,117 @@ class Dispute {
       };
 }
 
+/// Formas de pago que acepta la app.
+enum PaymentMethod {
+  spei,
+  card,
+  cashOnDelivery;
+
+  String get wire => switch (this) {
+        spei => 'spei',
+        card => 'tarjeta',
+        cashOnDelivery => 'efectivo_entrega',
+      };
+
+  static PaymentMethod fromWire(String v) => switch (v) {
+        'tarjeta' => card,
+        'efectivo_entrega' => cashOnDelivery,
+        _ => spei,
+      };
+
+  String get label => switch (this) {
+        spei => 'Transferencia (SPEI)',
+        card => 'Tarjeta',
+        cashOnDelivery => 'Efectivo al recibir',
+      };
+
+  String get hint => switch (this) {
+        spei => 'Desde tu app del banco. AgroLink retiene el dinero hasta la entrega.',
+        card => 'Pago con tarjeta. AgroLink retiene el dinero hasta la entrega.',
+        cashOnDelivery => 'Le pagas al vendedor en mano. AgroLink no retiene nada.',
+      };
+}
+
+/// Pago digital de una compra. Con `escrow` el dinero está retenido por AgroLink y se le
+/// entrega al vendedor cuando comprador y vendedor confirman la entrega con su código.
+class Payment {
+  const Payment({
+    required this.id,
+    required this.productAmount,
+    required this.deliveryAmount,
+    required this.total,
+    required this.commission,
+    required this.commissionRate,
+    required this.sellerAmount,
+    required this.status,
+    required this.method,
+    required this.escrow,
+    this.reference,
+    this.heldAt,
+    this.releasedAt,
+    this.refundedAt,
+  });
+
+  final String id;
+  final double productAmount;
+  final double deliveryAmount;
+  final double total;
+
+  /// Comisión de AgroLink (se le descuenta al vendedor, no al comprador).
+  final double commission;
+  final double commissionRate;
+  final double sellerAmount;
+
+  /// retenido | liberado | reembolsado
+  final String status;
+  final PaymentMethod method;
+  final bool escrow;
+  final String? reference;
+  final DateTime? heldAt;
+  final DateTime? releasedAt;
+  final DateTime? refundedAt;
+
+  bool get held => status == 'retenido';
+  bool get released => status == 'liberado';
+  bool get refunded => status == 'reembolsado';
+
+  String get statusLabel => switch (status) {
+        'liberado' => 'Pago entregado al vendedor',
+        'reembolsado' => 'Pago devuelto al comprador',
+        _ => escrow ? 'Pago retenido por AgroLink' : 'Se paga en efectivo al recibir',
+      };
+
+  /// La comisión como texto («5%»), sin decimales de más.
+  String get commissionLabel {
+    final pct = commissionRate * 100;
+    return '${pct == pct.roundToDouble() ? pct.toStringAsFixed(0) : pct.toStringAsFixed(1)}%';
+  }
+}
+
+/// Lo que costaría pagar una operación que todavía no se ha pagado.
+class PaymentQuote {
+  const PaymentQuote({
+    required this.productAmount,
+    required this.deliveryAmount,
+    required this.total,
+    required this.commission,
+    required this.commissionRate,
+    required this.sellerAmount,
+  });
+
+  final double productAmount;
+  final double deliveryAmount;
+  final double total;
+  final double commission;
+  final double commissionRate;
+  final double sellerAmount;
+
+  String get commissionLabel {
+    final pct = commissionRate * 100;
+    return '${pct == pct.roundToDouble() ? pct.toStringAsFixed(0) : pct.toStringAsFixed(1)}%';
+  }
+}
+
 class Operation {
   const Operation({
     required this.id,
@@ -136,6 +247,18 @@ class Operation {
     this.cancelReason,
     this.canDispute = false,
     this.dispute,
+    this.sellerDelivery = false,
+    this.deliveryCost = 0,
+    this.grandTotal = 0,
+    this.payment,
+    this.paymentQuote,
+    this.canPay = false,
+    this.escrow = false,
+    this.iConfirmed = false,
+    this.otherConfirmed = false,
+    this.collectionCode,
+    this.canConfirm = false,
+    this.collectionCodeLocked = false,
   });
 
   final String id;
@@ -174,6 +297,43 @@ class Operation {
   final bool canDispute;
   final Dispute? dispute;
 
+  /// El vendedor lleva el pedido: su viaje se cobra aparte del producto.
+  final bool sellerDelivery;
+  final double deliveryCost;
+
+  /// Producto + viaje: lo que paga el comprador.
+  final double grandTotal;
+
+  /// El pago, si ya se hizo.
+  final Payment? payment;
+
+  /// Lo que costaría pagar (solo cuando todavía no se ha pagado).
+  final PaymentQuote? paymentQuote;
+
+  /// El comprador puede pagar ahora.
+  final bool canPay;
+
+  /// Hay dinero retenido: hacen falta los dos códigos para soltarlo.
+  final bool escrow;
+
+  /// Yo ya escribí el código del otro.
+  final bool iConfirmed;
+
+  /// El otro ya escribió mi código.
+  final bool otherConfirmed;
+
+  /// Código de cobro del vendedor (solo lo recibe él; lo dicta al comprador).
+  final String? collectionCode;
+
+  /// Me toca escribir el código del otro para liberar el pago.
+  final bool canConfirm;
+
+  /// Demasiados intentos: el vendedor debe generar otro código de cobro.
+  final bool collectionCodeLocked;
+
   /// Con disputa abierta la operación está congelada hasta que decida moderación.
   bool get frozen => dispute?.open ?? false;
+
+  /// El total que de verdad se cobra (con el viaje si lo hay).
+  double get payable => grandTotal > 0 ? grandTotal : total;
 }

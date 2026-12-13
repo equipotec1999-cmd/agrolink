@@ -125,6 +125,12 @@ class Conversation {
     required this.listingPrice,
     required this.priceSuffix,
     required this.counterpart,
+    this.listingUnit = '',
+    this.listingAvailable = 0,
+    this.pricePerWeight = false,
+    this.sellerDelivery = false,
+    this.deliveryCost,
+    this.deliveryRadiusKm,
     this.counterpartId,
     this.listingCoverUrl,
     this.messages = const [],
@@ -143,6 +149,21 @@ class Conversation {
   final String? listingCoverUrl;
   final double listingPrice;
   final String priceSuffix;
+
+  /// Unidad de la publicación tal como la puso el vendedor: kg, tonelada, caja, cabeza…
+  final String listingUnit;
+
+  /// Cuánto hay disponible en esa unidad (no se puede ofertar por más).
+  final double listingAvailable;
+
+  /// El precio es por peso (por kilogramo): la oferta pregunta cuántos kilos quiere.
+  final bool pricePerWeight;
+
+  /// El vendedor puede llevar el pedido y cobra el viaje aparte.
+  final bool sellerDelivery;
+  final double? deliveryCost;
+  final int? deliveryRadiusKm;
+
   final String counterpart;
   final String? counterpartId; // id del usuario del otro lado (para reportarlo)
   final List<ChatMessage> messages;
@@ -180,6 +201,12 @@ class Conversation {
         listingCoverUrl: listingCoverUrl,
         listingPrice: listingPrice,
         priceSuffix: priceSuffix,
+        listingUnit: listingUnit,
+        listingAvailable: listingAvailable,
+        pricePerWeight: pricePerWeight,
+        sellerDelivery: sellerDelivery,
+        deliveryCost: deliveryCost,
+        deliveryRadiusKm: deliveryRadiusKm,
         counterpart: counterpart,
         counterpartId: counterpartId,
         messages: messages ?? this.messages,

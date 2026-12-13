@@ -37,6 +37,7 @@ class FeaturedRequestItem {
     this.userName,
     this.note,
     this.createdAt,
+    this.paid = false,
   });
 
   final String id;
@@ -51,6 +52,9 @@ class FeaturedRequestItem {
   final String? note;
   final DateTime? createdAt;
 
+  /// Ya se pagó en la app: moderación solo tiene que activarlo.
+  final bool paid;
+
   factory FeaturedRequestItem.fromJson(Map<String, dynamic> j) => FeaturedRequestItem(
         id: '${j['id']}',
         isProfile: j['type'] == 'profile',
@@ -63,6 +67,7 @@ class FeaturedRequestItem {
         userName: j['user_name'] as String?,
         note: j['note'] as String?,
         createdAt: DateTime.tryParse('${j['created_at']}'),
+        paid: j['paid'] == true,
       );
 }
 
@@ -84,6 +89,30 @@ class FeaturedRepository {
       'days': days,
     }) as Map<String, dynamic>;
     return '${(json['data'] as Map<String, dynamic>)['payment_instructions'] ?? ''}';
+  }
+
+  /// Pide el destacado y lo paga en la app de una vez. Devuelve la solicitud ya pagada.
+  Future<FeaturedRequestItem> requestAndPay({
+    required int days,
+    String? listingId,
+    String method = 'spei',
+  }) async {
+    final created = await _client.post('/featured/requests', body: {
+      'type': listingId == null ? 'profile' : 'listing',
+      if (listingId != null) 'listing_id': int.tryParse(listingId) ?? listingId,
+      'days': days,
+    }) as Map<String, dynamic>;
+    final id = '${(created['data'] as Map<String, dynamic>)['id']}';
+
+    final paid = await _client.post('/featured/requests/$id/pay', body: {'method': method}) as Map<String, dynamic>;
+    final data = paid['data'] as Map<String, dynamic>;
+    return FeaturedRequestItem.fromJson(data['featured_request'] as Map<String, dynamic>);
+  }
+
+  /// Mis solicitudes de destacado (pagadas y pendientes).
+  Future<List<FeaturedRequestItem>> myRequests() async {
+    final json = await _client.get('/my/featured-requests') as Map<String, dynamic>;
+    return (json['data'] as List).map((e) => FeaturedRequestItem.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   // ---- Moderación ----

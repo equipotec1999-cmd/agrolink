@@ -14,6 +14,16 @@ abstract interface class OperationsRepository {
   /// El comprador genera un PIN nuevo.
   Future<Operation> regeneratePin(String id);
 
+  /// El comprador paga. El dinero queda retenido hasta que los dos confirmen la entrega.
+  Future<Operation> pay(String id, PaymentMethod method, {String? reference});
+
+  /// Cada quien escribe el código del OTRO para confirmar la entrega. Con el segundo
+  /// código la operación se cierra y el pago se le libera al vendedor menos la comisión.
+  Future<Operation> confirmCode(String id, String code);
+
+  /// El vendedor genera un código de cobro nuevo.
+  Future<Operation> regenerateCollectionCode(String id);
+
   /// Abre una disputa (motivo de [disputeReasons] + qué pasó).
   Future<Operation> openDispute(String id, String reason, String description);
 
@@ -70,6 +80,29 @@ class ApiOperationsRepository implements OperationsRepository {
   }
 
   @override
+  Future<Operation> pay(String id, PaymentMethod method, {String? reference}) async {
+    final response = await _client.post('/operations/$id/pay', body: {
+      'method': method.wire,
+      if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
+    }) as Map<String, dynamic>;
+    // Esta ruta responde {payment, operation}: lo que la app necesita es la operación al día.
+    final data = response['data'] as Map<String, dynamic>;
+    return _fromJson(data['operation'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Operation> confirmCode(String id, String code) async {
+    final response = await _client.post('/operations/$id/confirm', body: {'code': code}) as Map<String, dynamic>;
+    return _fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Operation> regenerateCollectionCode(String id) async {
+    final response = await _client.post('/operations/$id/collection-pin') as Map<String, dynamic>;
+    return _fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  @override
   Future<Operation> openDispute(String id, String reason, String description) async {
     final response = await _client.post('/operations/$id/dispute', body: {
       'reason': reason,
@@ -107,6 +140,36 @@ class ApiOperationsRepository implements OperationsRepository {
           createdAt: DateTime.tryParse('${d['created_at']}')?.toLocal() ?? DateTime.now(),
         );
 
+  Payment? _payment(Map<String, dynamic>? p) => p == null
+      ? null
+      : Payment(
+          id: '${p['id']}',
+          productAmount: double.tryParse('${p['product_amount']}') ?? 0,
+          deliveryAmount: double.tryParse('${p['delivery_amount']}') ?? 0,
+          total: double.tryParse('${p['total']}') ?? 0,
+          commission: double.tryParse('${p['commission']}') ?? 0,
+          commissionRate: double.tryParse('${p['commission_rate']}') ?? 0,
+          sellerAmount: double.tryParse('${p['seller_amount']}') ?? 0,
+          status: '${p['status']}',
+          method: PaymentMethod.fromWire('${p['method']}'),
+          escrow: p['escrow'] == true,
+          reference: p['reference'] as String?,
+          heldAt: DateTime.tryParse('${p['held_at']}')?.toLocal(),
+          releasedAt: DateTime.tryParse('${p['released_at']}')?.toLocal(),
+          refundedAt: DateTime.tryParse('${p['refunded_at']}')?.toLocal(),
+        );
+
+  PaymentQuote? _quote(Map<String, dynamic>? q) => q == null
+      ? null
+      : PaymentQuote(
+          productAmount: double.tryParse('${q['product_amount']}') ?? 0,
+          deliveryAmount: double.tryParse('${q['delivery_amount']}') ?? 0,
+          total: double.tryParse('${q['total']}') ?? 0,
+          commission: double.tryParse('${q['commission']}') ?? 0,
+          commissionRate: double.tryParse('${q['commission_rate']}') ?? 0,
+          sellerAmount: double.tryParse('${q['seller_amount']}') ?? 0,
+        );
+
   Operation _fromJson(Map<String, dynamic> json) {
     final listing = json['listing'] as Map<String, dynamic>;
     final other = json['other_user'] as Map<String, dynamic>;
@@ -135,6 +198,18 @@ class ApiOperationsRepository implements OperationsRepository {
       cancelReason: json['cancel_reason'] as String?,
       canDispute: json['can_dispute'] == true,
       dispute: _dispute(json['dispute'] as Map<String, dynamic>?),
+      sellerDelivery: json['seller_delivery'] == true,
+      deliveryCost: double.tryParse('${json['delivery_cost']}') ?? 0,
+      grandTotal: double.tryParse('${json['grand_total']}') ?? 0,
+      payment: _payment(json['payment'] as Map<String, dynamic>?),
+      paymentQuote: _quote(json['payment_quote'] as Map<String, dynamic>?),
+      canPay: json['can_pay'] == true,
+      escrow: json['escrow'] == true,
+      iConfirmed: json['i_confirmed'] == true,
+      otherConfirmed: json['other_confirmed'] == true,
+      collectionCode: json['collection_code'] as String?,
+      canConfirm: json['can_confirm'] == true,
+      collectionCodeLocked: json['collection_code_locked'] == true,
       events: ((json['events'] as List<dynamic>?) ?? const []).map((raw) {
         final e = raw as Map<String, dynamic>;
         return OperationEvent(

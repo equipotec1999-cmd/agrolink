@@ -156,9 +156,11 @@ class ChatController extends Notifier<ChatState> {
 
   /// Envía una oferta. No es optimista: la acepta el servidor o no existe. Devuelve el
   /// mensaje de error para mostrar (null si salió bien).
-  Future<String?> sendOffer(String convId, double amount, double quantity) async {
+  Future<String?> sendOffer(String convId, double amount, double quantity, {bool delivery = false}) async {
     try {
-      final sent = await ref.read(chatRepositoryProvider).sendOffer(convId, amount: amount, quantity: quantity);
+      final sent = await ref
+          .read(chatRepositoryProvider)
+          .sendOffer(convId, amount: amount, quantity: quantity, delivery: delivery);
       _update(convId, (c) {
         final exists = c.messages.any((m) => m.id == sent.id);
         // Si había una oferta abierta de la otra persona, el servidor la pasó a "contraofertada".

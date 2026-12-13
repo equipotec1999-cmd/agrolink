@@ -111,19 +111,23 @@ class _FeatureOfferSheetState extends ConsumerState<_FeatureOfferSheet> {
   int _days = 3;
   bool _sending = false;
 
+  /// Pide el destacado y lo paga en la app en un solo paso. El destacado queda activo en
+  /// cuanto moderación ve el pago (ya no hay que esperar a que alguien escriba por el cobro).
   Future<void> _send() async {
     setState(() => _sending = true);
     try {
-      final instructions = await ref.read(featuredRepositoryProvider).request(days: _days, listingId: widget.listingId);
+      await ref.read(featuredRepositoryProvider).requestAndPay(days: _days, listingId: widget.listingId);
       if (!mounted) return;
       final nav = Navigator.of(context);
       nav.pop();
       await showDialog<void>(
         context: nav.context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Solicitud enviada'),
+          title: const Text('Destacado pagado'),
           content: Text(
-            'Total: \$${FeaturedPricing.total(_days)} MXN por $_days día${_days == 1 ? '' : 's'}.\n\n$instructions',
+            'Pagaste \$${FeaturedPricing.total(_days)} MXN por $_days día${_days == 1 ? '' : 's'}.\n\n'
+            'Tu destacado se activa en cuanto se confirme el pago. Esto no afecta los '
+            '«Tops de la semana», que se ganan por mérito propio.',
           ),
           actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Entendido'))],
         ),

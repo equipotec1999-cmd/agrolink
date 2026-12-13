@@ -16,8 +16,8 @@ final sellerListingsProvider = FutureProvider.autoDispose.family<List<Listing>, 
   (ref, sellerId) => ref.watch(listingRepositoryProvider).bySeller(sellerId),
 );
 
-/// «Destacados de la semana» (carrusel de Inicio).
-final weeklyProvider = FutureProvider<List<Listing>>(
+/// Los dos carruseles de Inicio: «Destacados» (pagados) y «Tops de la semana» (por mérito).
+final weeklyProvider = FutureProvider<({List<Listing> featured, List<Listing> topWeek})>(
   (ref) => ref.watch(listingRepositoryProvider).weekly(),
 );
 

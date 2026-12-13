@@ -11,6 +11,20 @@ class AppRelease {
 
 const appReleases = <AppRelease>[
   AppRelease(
+    version: '1.6.0',
+    date: '12 dic 2026',
+    title: 'Pago en la app',
+    changes: [
+      'Ya puedes pagar dentro de AgroLink: tu pago queda retenido y se le entrega al vendedor cuando los dos confirman la entrega con su código',
+      'Dos códigos: el vendedor escribe el tuyo y tú escribes el de él; hasta entonces el dinero no se mueve',
+      'AgroLink cobra 5% de comisión sobre la compra, que se le descuenta al vendedor al liberar el pago',
+      'Al publicar puedes indicar que tú llevas el pedido y cuánto cobras por el viaje; el comprador lo elige al ofertar',
+      'Las ofertas por kilo ahora preguntan cuántos kilos quieres, con lo disponible a la vista y el total desglosado',
+      'Inicio separa «Destacados» (pagados) de «Tops de la semana» (por mérito propio)',
+      'En computadora, la barra lateral marca el apartado en el que estás y ya no reinicia la página al tocarlo',
+    ],
+  ),
+  AppRelease(
     version: '1.5.2',
     date: '2 dic 2026',
     title: 'Borrar chats',

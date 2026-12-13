@@ -9,6 +9,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/widgets/category_glyphs.dart';
+import '../../../shared/widgets/motion.dart';
 import '../../../shared/widgets/product_art.dart';
 import '../data/operations_repository.dart';
 import '../domain/operation.dart';
@@ -50,6 +51,20 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
   String _hint(Operation o) {
     if (o.frozen) return '';
     final buyer = o.role == OperationRole.buyer;
+
+    // Con pago retenido el camino es otro: no se cierra con «ya lo recibí», se cierra
+    // cuando los dos escriben el código del otro.
+    if (o.escrow) {
+      if (o.iConfirmed) {
+        return buyer
+            ? 'Ya escribiste el código del vendedor. Falta que él escriba el tuyo para que cobre.'
+            : 'Ya escribiste el código del comprador. Falta que él escriba el tuyo.';
+      }
+      return buyer
+          ? 'Tu pago está retenido. Al recibir el producto, dale tu código al vendedor y escribe el de él.'
+          : 'El comprador ya pagó y AgroLink retiene el dinero. Al entregar, intercambien códigos para cobrar.';
+    }
+
     return switch (o.status) {
       OperationStatus.offerAccepted =>
         buyer ? 'Acuerda el pago con el vendedor y avisa cuando lo hagas.' : 'Esperando el pago del comprador. Si te paga al entregar, usa su PIN.',
@@ -147,6 +162,70 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
       await ref.read(operationsRepositoryProvider).regeneratePin(o.id);
       _refresh(o.id);
       if (mounted) showAgroSnack(context, 'PIN nuevo generado');
+    } catch (e) {
+      if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Comprador: paga. El dinero queda retenido hasta que los dos confirmen la entrega.
+  Future<void> _pay(Operation o) async {
+    final method = await showModalBottomSheet<PaymentMethod>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _PaySheet(operation: o),
+    );
+    if (method == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(operationsRepositoryProvider).pay(o.id, method);
+      _refresh(o.id);
+      if (mounted) {
+        showAgroSnack(
+          context,
+          method == PaymentMethod.cashOnDelivery
+              ? 'Listo: le pagarás al vendedor al recibir'
+              : 'Pago retenido. Se le entrega al vendedor al confirmar la entrega.',
+          emoji: '🔒',
+        );
+      }
+    } catch (e) {
+      if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Escribe el código del otro. Con el segundo código se cierra y se libera el pago.
+  Future<void> _confirm(Operation o) async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _PinSheet(operation: o),
+    );
+    if (done == true) {
+      _refresh(o.id);
+      if (mounted) {
+        showAgroSnack(
+          context,
+          o.otherConfirmed ? '¡Listo! El pago se liberó al vendedor.' : 'Confirmado. Falta el código del otro.',
+        );
+      }
+    }
+  }
+
+  /// Vendedor: genera otro código de cobro.
+  Future<void> _newCollectionCode(Operation o) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(operationsRepositoryProvider).regenerateCollectionCode(o.id);
+      _refresh(o.id);
+      if (mounted) showAgroSnack(context, 'Código de cobro nuevo');
     } catch (e) {
       if (mounted) showAgroSnack(context, _msg(e), emoji: '⚠️');
     } finally {
@@ -252,7 +331,15 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
     final qty = o.quantity.toStringAsFixed(o.quantity == o.quantity.roundToDouble() ? 0 : 2);
     final who = o.role == OperationRole.buyer ? 'Vendedor' : 'Comprador';
     final cancel = o.canCancel ? OperationStatus.cancelled : null;
-    final forward = o.actions.where((a) => a != OperationStatus.cancelled).toList();
+    final forward = o.actions.where((a) {
+      if (a == OperationStatus.cancelled) return false;
+      // El botón «Pagar» ya cubre avisar del pago (incluye la opción de pagar en efectivo),
+      // así que no se muestran los dos a la vez.
+      if (a == OperationStatus.pendingPayment && o.canPay) return false;
+      // Con dinero retenido, «ya lo recibí» no cierra: se cierra con los dos códigos.
+      if (a == OperationStatus.completed && o.escrow) return false;
+      return true;
+    }).toList();
     final hint = _hint(o);
 
     return ListView(
@@ -281,7 +368,12 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
                     Text(o.listingTitle, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text('$who: ${o.counterpart}', style: AppText.muted.copyWith(fontSize: 12)),
                     const SizedBox(height: 4),
-                    Text('$qty ${o.unit} · ${formatMoney(o.total)}', style: AppText.bodyStrong),
+                    Text('$qty ${o.unit} · ${formatMoney(o.payable)}', style: AppText.bodyStrong),
+                    if (o.sellerDelivery && o.deliveryCost > 0)
+                      Text(
+                        'Incluye ${formatMoney(o.deliveryCost)} de entrega del vendedor',
+                        style: AppText.muted.copyWith(fontSize: 11),
+                      ),
                     const SizedBox(height: 6),
                     StatusPill(label: o.status.label, color: _color(o.status)),
                   ],
@@ -295,11 +387,57 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
           _DisputeCard(dispute: o.dispute!, busy: _busy, onReply: () => _replyDispute(o)),
           const SizedBox(height: 12),
         ],
-        if (o.deliveryPin != null) ...[
-          _PinCard(pin: o.deliveryPin!, locked: o.pinLocked, busy: _busy, onRegenerate: () => _newPin(o)),
+        // Pago digital: el desglose con la comisión y en qué va el dinero.
+        if (o.payment != null) ...[
+          _PaymentCard(operation: o, payment: o.payment!),
+          const SizedBox(height: 12),
+        ] else if (o.canPay && o.paymentQuote != null) ...[
+          _QuoteCard(quote: o.paymentQuote!),
+          const SizedBox(height: 10),
+          AgroButton(
+            label: 'Pagar ${formatMoney(o.paymentQuote!.total)}',
+            icon: Icons.lock_outline_rounded,
+            tone: ButtonTone.lime,
+            onTap: _busy ? null : () => _pay(o),
+          ),
           const SizedBox(height: 12),
         ],
-        if (o.canDeliver) ...[
+        // Con dinero retenido cada quien dicta su código y escribe el del otro.
+        if (o.deliveryPin != null) ...[
+          _PinCard(
+            pin: o.deliveryPin!,
+            locked: o.pinLocked,
+            busy: _busy,
+            onRegenerate: () => _newPin(o),
+            title: o.escrow ? 'TU CÓDIGO (dícatelo al vendedor)' : 'TU PIN DE ENTREGA',
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (o.collectionCode != null) ...[
+          _PinCard(
+            pin: o.collectionCode!,
+            locked: o.collectionCodeLocked,
+            busy: _busy,
+            onRegenerate: () => _newCollectionCode(o),
+            title: 'TU CÓDIGO DE COBRO (dícatelo al comprador)',
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (o.escrow) ...[
+          _EscrowSteps(operation: o),
+          const SizedBox(height: 10),
+        ],
+        if (o.canConfirm) ...[
+          AgroButton(
+            label: o.role == OperationRole.seller
+                ? 'Escribir el código del comprador'
+                : 'Escribir el código del vendedor',
+            icon: Icons.pin_outlined,
+            tone: ButtonTone.lime,
+            onTap: _busy ? null : () => _confirm(o),
+          ),
+          const SizedBox(height: 8),
+        ] else if (o.canDeliver && !o.escrow) ...[
           AgroButton(
             label: 'Confirmar entrega con PIN',
             icon: Icons.pin_outlined,
@@ -377,13 +515,21 @@ class _OperationDetailScreenState extends ConsumerState<OperationDetailScreen> {
   }
 }
 
-/// PIN de entrega que ve el comprador (como el código de DiDi).
+/// Código de 4 dígitos que uno dicta y el otro escribe (como el de DiDi). El comprador ve su
+/// PIN de entrega y el vendedor su código de cobro; con pago retenido hacen falta los dos.
 class _PinCard extends StatelessWidget {
-  const _PinCard({required this.pin, required this.locked, required this.busy, required this.onRegenerate});
+  const _PinCard({
+    required this.pin,
+    required this.locked,
+    required this.busy,
+    required this.onRegenerate,
+    this.title = 'TU PIN DE ENTREGA',
+  });
   final String pin;
   final bool locked;
   final bool busy;
   final VoidCallback onRegenerate;
+  final String title;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -399,7 +545,7 @@ class _PinCard extends StatelessWidget {
               children: [
                 const CategoryGlyph(value: 'lock', size: 18, color: AppColors.leaf),
                 const SizedBox(width: 8),
-                Text('Tu PIN de entrega', style: AppText.bodyStrong),
+                Expanded(child: Text(title, style: AppText.overline)),
               ],
             ),
             const SizedBox(height: 12),
@@ -424,22 +570,23 @@ class _PinCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               locked
-                  ? 'El vendedor falló el PIN varias veces y se bloqueó. Genera uno nuevo.'
-                  : 'Dáselo al vendedor solo cuando tengas el producto en tus manos. No lo compartas antes.',
+                  ? 'Se falló varias veces y el código se bloqueó. Genera uno nuevo.'
+                  : 'Dilo solo cuando ya estén frente a frente con el producto. No lo compartas antes.',
               textAlign: TextAlign.center,
               style: AppText.muted.copyWith(fontSize: 12, color: locked ? AppColors.danger : null),
             ),
             TextButton.icon(
               onPressed: busy ? null : onRegenerate,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Generar PIN nuevo'),
+              label: const Text('Generar código nuevo'),
             ),
           ],
         ),
       );
 }
 
-/// Vendedor: captura del PIN de 4 dígitos.
+/// Captura del código del OTRO: el vendedor escribe el PIN del comprador y el comprador
+/// escribe el código de cobro del vendedor.
 class _PinSheet extends ConsumerStatefulWidget {
   const _PinSheet({required this.operation});
   final Operation operation;
@@ -465,7 +612,13 @@ class _PinSheetState extends ConsumerState<_PinSheet> {
       _error = null;
     });
     try {
-      await ref.read(operationsRepositoryProvider).deliver(widget.operation.id, _pin.text);
+      final repo = ref.read(operationsRepositoryProvider);
+      // Con pago retenido la ruta es /confirm (sirve para los dos lados); sin pago, la de siempre.
+      if (widget.operation.escrow) {
+        await repo.confirmCode(widget.operation.id, _pin.text);
+      } else {
+        await repo.deliver(widget.operation.id, _pin.text);
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -488,7 +641,13 @@ class _PinSheetState extends ConsumerState<_PinSheet> {
         children: [
           Text('Confirmar entrega', style: AppText.h2),
           const SizedBox(height: 6),
-          Text('Pide a ${widget.operation.counterpart} su PIN de 4 dígitos y escríbelo aquí.', style: AppText.muted),
+          Text(
+            widget.operation.escrow
+                ? 'Pide a ${widget.operation.counterpart} su código de 4 dígitos. Cuando los dos '
+                    'hayan escrito el código del otro, el pago se le entrega al vendedor.'
+                : 'Pide a ${widget.operation.counterpart} su PIN de 4 dígitos y escríbelo aquí.',
+            style: AppText.muted,
+          ),
           const SizedBox(height: 16),
           TextField(
             controller: _pin,
@@ -918,6 +1077,279 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
             AgroButton(label: 'Enviar calificación', loading: _sending, onTap: complete && !_sending ? _send : null),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Desglose de lo que se va a pagar, con la comisión de AgroLink.
+class _QuoteCard extends StatelessWidget {
+  const _QuoteCard({required this.quote});
+  final PaymentQuote quote;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.line, width: 1.2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('PAGO EN LA APP', style: AppText.overline),
+            const SizedBox(height: 10),
+            _MoneyRow(label: 'Producto', value: quote.productAmount),
+            if (quote.deliveryAmount > 0) ...[
+              const SizedBox(height: 6),
+              _MoneyRow(label: 'Entrega del vendedor', value: quote.deliveryAmount),
+            ],
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Divider(height: 1, color: AppColors.line),
+            ),
+            _MoneyRow(label: 'Pagas', value: quote.total, strong: true),
+            const SizedBox(height: 6),
+            _MoneyRow(label: 'Comisión AgroLink (${quote.commissionLabel})', value: quote.commission, muted: true),
+            const SizedBox(height: 2),
+            _MoneyRow(label: 'Recibe el vendedor', value: quote.sellerAmount, muted: true),
+            const SizedBox(height: 10),
+            Text(
+              'AgroLink retiene tu pago. Se le entrega al vendedor cuando los dos confirmen la '
+              'entrega con su código. Si se cancela, se te devuelve.',
+              style: AppText.muted.copyWith(fontSize: 12),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Pago ya hecho: en qué va el dinero y el desglose que se acordó.
+class _PaymentCard extends StatelessWidget {
+  const _PaymentCard({required this.operation, required this.payment});
+  final Operation operation;
+  final Payment payment;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = payment.released
+        ? AppColors.success
+        : payment.refunded
+            ? AppColors.danger
+            : AppColors.forest;
+    final buyer = operation.role == OperationRole.buyer;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color, width: 1.4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                payment.released
+                    ? Icons.check_circle_rounded
+                    : payment.refunded
+                        ? Icons.undo_rounded
+                        : Icons.lock_rounded,
+                size: 18,
+                color: color,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(payment.statusLabel, style: AppText.bodyStrong)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _MoneyRow(label: 'Producto', value: payment.productAmount),
+          if (payment.deliveryAmount > 0) ...[
+            const SizedBox(height: 6),
+            _MoneyRow(label: 'Entrega del vendedor', value: payment.deliveryAmount),
+          ],
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: AppColors.line),
+          ),
+          _MoneyRow(label: buyer ? 'Pagaste' : 'Pagó el comprador', value: payment.total, strong: true),
+          const SizedBox(height: 6),
+          _MoneyRow(
+            label: 'Comisión AgroLink (${payment.commissionLabel})',
+            value: payment.commission,
+            muted: true,
+          ),
+          const SizedBox(height: 2),
+          _MoneyRow(
+            label: buyer ? 'Recibe el vendedor' : 'Recibes',
+            value: payment.sellerAmount,
+            muted: true,
+          ),
+          const SizedBox(height: 10),
+          Text('Forma de pago: ${payment.method.label}', style: AppText.muted.copyWith(fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Los dos códigos: qué falta para que el pago se libere.
+class _EscrowSteps extends StatelessWidget {
+  const _EscrowSteps({required this.operation});
+  final Operation operation;
+
+  @override
+  Widget build(BuildContext context) {
+    final seller = operation.role == OperationRole.seller;
+    final sellerDone = seller ? operation.iConfirmed : operation.otherConfirmed;
+    final buyerDone = seller ? operation.otherConfirmed : operation.iConfirmed;
+
+    Widget step(bool done, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
+              Icon(
+                done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: done ? AppColors.success : AppColors.line,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  style: done
+                      ? AppText.bodyText
+                      : AppText.muted.copyWith(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('PARA LIBERAR EL PAGO', style: AppText.overline),
+          const SizedBox(height: 10),
+          step(sellerDone, 'El vendedor escribió el código del comprador'),
+          step(buyerDone, 'El comprador escribió el código del vendedor'),
+          const SizedBox(height: 4),
+          Text(
+            sellerDone && buyerDone
+                ? 'Los dos confirmaron: el pago ya se le entregó al vendedor.'
+                : 'Falta un código. Mientras tanto el dinero sigue retenido por AgroLink.',
+            style: AppText.muted.copyWith(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Renglón de dinero del desglose.
+class _MoneyRow extends StatelessWidget {
+  const _MoneyRow({required this.label, required this.value, this.strong = false, this.muted = false});
+  final String label;
+  final double value;
+  final bool strong;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = strong
+        ? AppText.bodyStrong
+        : muted
+            ? AppText.muted.copyWith(fontSize: 12)
+            : AppText.bodyText.copyWith(fontSize: 13);
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: style, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        const SizedBox(width: 10),
+        Text(formatMoney(value), style: strong ? AppText.title : style),
+      ],
+    );
+  }
+}
+
+/// Elegir cómo pagar.
+class _PaySheet extends StatefulWidget {
+  const _PaySheet({required this.operation});
+  final Operation operation;
+
+  @override
+  State<_PaySheet> createState() => _PaySheetState();
+}
+
+class _PaySheetState extends State<_PaySheet> {
+  PaymentMethod _method = PaymentMethod.spei;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = widget.operation.paymentQuote;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('¿Cómo quieres pagar?', style: AppText.h2),
+          if (q != null) ...[
+            const SizedBox(height: 4),
+            Text('Total: ${formatMoney(q.total)}', style: AppText.muted),
+          ],
+          const SizedBox(height: 16),
+          for (final m in PaymentMethod.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Pressable(
+                scale: 0.98,
+                onTap: () => setState(() => _method = m),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: _method == m ? AppColors.forest.withValues(alpha: 0.10) : AppColors.cream,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _method == m ? AppColors.forest : AppColors.line,
+                      width: _method == m ? 1.6 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _method == m ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                        color: _method == m ? AppColors.forest : AppColors.line,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(m.label, style: AppText.bodyStrong),
+                            Text(m.hint, style: AppText.muted.copyWith(fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          AgroButton(
+            label: 'Continuar',
+            icon: Icons.lock_outline_rounded,
+            tone: ButtonTone.lime,
+            onTap: () => Navigator.pop(context, _method),
+          ),
+        ],
       ),
     );
   }

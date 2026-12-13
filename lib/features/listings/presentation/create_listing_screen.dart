@@ -807,6 +807,50 @@ class _BasicsStepState extends ConsumerState<_BasicsStep> {
             value: draft.negotiable,
             onChanged: (v) => ctrl.edit((d) => d.copyWith(negotiable: v)),
           ),
+        // Entrega: si el vendedor puede llevarlo, cobra su viaje aparte del producto.
+        _ToggleTile(
+          title: 'Yo puedo llevarlo',
+          subtitle: 'Cobras tu viaje aparte del precio del producto',
+          value: draft.sellerDelivery,
+          onChanged: (v) => ctrl.edit((d) => d.copyWith(sellerDelivery: v)),
+        ),
+        if (draft.sellerDelivery) ...[
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: AgroTextField(
+                  label: 'Monto de tu viaje *',
+                  icon: Icons.local_shipping_outlined,
+                  initialValue: draft.deliveryCost,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (v) => ctrl.edit((d) => d.copyWith(deliveryCost: v)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: AgroTextField(
+                  label: 'Hasta (km)',
+                  icon: Icons.route_outlined,
+                  initialValue: draft.deliveryRadiusKm,
+                  keyboardType: TextInputType.number,
+                  onChanged: (v) => ctrl.edit((d) => d.copyWith(deliveryRadiusKm: v)),
+                ),
+              ),
+            ],
+          ),
+          if (draft.deliveryIncomplete)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 2),
+              child: Text(
+                'Escribe cuánto cobras por llevarlo (pon 0 si es gratis).',
+                style: AppText.muted.copyWith(fontSize: 12, color: AppColors.danger),
+              ),
+            ),
+        ],
         _SalePreview(draft: draft),
       ],
     );

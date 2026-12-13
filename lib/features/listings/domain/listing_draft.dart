@@ -37,6 +37,9 @@ class ListingDraft {
     this.lotUnit = '',
     this.headCount = '',
     this.avgWeight = '',
+    this.sellerDelivery = false,
+    this.deliveryCost = '',
+    this.deliveryRadiusKm = '',
   });
 
   final String? categoryId;
@@ -76,6 +79,16 @@ class ListingDraft {
   // Animales por kg: cuántos y su peso promedio; los kilos disponibles se calculan (cabezas × peso).
   final String headCount;
   final String avgWeight;
+
+  // Entrega por el vendedor: si él puede llevar el pedido, cuánto cobra el viaje y hasta
+  // cuántos km llega. El costo se cobra aparte del producto.
+  final bool sellerDelivery;
+  final String deliveryCost;
+  final String deliveryRadiusKm;
+
+  /// Falta el monto del viaje después de decir que sí lo lleva: no se puede publicar así.
+  bool get deliveryIncomplete =>
+      sellerDelivery && (double.tryParse(deliveryCost.trim().replaceAll(',', '')) == null);
 
   bool get _weighsByHead => priceType == PriceType.perKg && headCount.trim().isNotEmpty && avgWeight.trim().isNotEmpty;
 
@@ -155,6 +168,9 @@ class ListingDraft {
     String? lotUnit,
     String? headCount,
     String? avgWeight,
+    bool? sellerDelivery,
+    String? deliveryCost,
+    String? deliveryRadiusKm,
   }) {
     return ListingDraft(
       categoryId: categoryId ?? this.categoryId,
@@ -180,6 +196,9 @@ class ListingDraft {
       lotUnit: lotUnit ?? this.lotUnit,
       headCount: headCount ?? this.headCount,
       avgWeight: avgWeight ?? this.avgWeight,
+      sellerDelivery: sellerDelivery ?? this.sellerDelivery,
+      deliveryCost: deliveryCost ?? this.deliveryCost,
+      deliveryRadiusKm: deliveryRadiusKm ?? this.deliveryRadiusKm,
     );
   }
 
@@ -204,6 +223,10 @@ class ListingDraft {
         lat: lat,
         lng: lng,
         quantityInTons: quantityInTons,
+        // La entrega es del vendedor, no del tipo de producto: se conserva al cambiar de tipo.
+        sellerDelivery: sellerDelivery,
+        deliveryCost: deliveryCost,
+        deliveryRadiusKm: deliveryRadiusKm,
       );
 }
 
@@ -276,6 +299,10 @@ List<String> stepIssues(int step, ListingDraft d, ProductType? type) {
         final size = _num(d.lotSize);
         if (size == null || size <= 0) out.add('Cuánto trae cada lote');
         if (d.lotUnit.trim().isEmpty) out.add('En qué se mide cada lote');
+      }
+      // Dijo que él lo lleva: hace falta el monto del viaje (0 si lo lleva gratis).
+      if (d.sellerDelivery && _num(d.deliveryCost) == null) {
+        out.add('Cuánto cobras por llevarlo (0 si es gratis)');
       }
     case 2:
       for (final a in type?.attributes ?? const <AttributeDef>[]) {

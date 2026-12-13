@@ -28,7 +28,8 @@ abstract interface class ChatRepository {
 
   /// Envía una oferta (o contraoferta si hay una abierta de la otra persona).
   /// `amount` es el precio por unidad.
-  Future<ChatMessage> sendOffer(String conversationId, {required double amount, required double quantity});
+  Future<ChatMessage> sendOffer(String conversationId,
+      {required double amount, required double quantity, bool delivery = false});
 
   /// action: 'accept' | 'reject' | 'cancel'. Devuelve la oferta ya actualizada.
   Future<Offer> respondOffer(String offerId, String action);
@@ -88,10 +89,11 @@ class ApiChatRepository implements ChatRepository {
   }
 
   @override
-  Future<ChatMessage> sendOffer(String conversationId, {required double amount, required double quantity}) async {
+  Future<ChatMessage> sendOffer(String conversationId,
+      {required double amount, required double quantity, bool delivery = false}) async {
     final response = await _client.post(
       '/conversations/$conversationId/offers',
-      body: {'amount': amount, 'quantity': quantity},
+      body: {'amount': amount, 'quantity': quantity, 'delivery': delivery},
     ) as Map<String, dynamic>;
     return _message(response['data'] as Map<String, dynamic>);
   }
@@ -168,6 +170,12 @@ class ApiChatRepository implements ChatRepository {
       listingCoverUrl: listing['cover_url'] as String?,
       listingPrice: double.tryParse('${listing['price'] ?? 0}') ?? 0,
       priceSuffix: priceTypeFromWire('${listing['price_type'] ?? 'fixed'}').suffix,
+      listingUnit: listing['unit'] as String? ?? '',
+      listingAvailable: double.tryParse('${listing['quantity'] ?? 0}') ?? 0,
+      pricePerWeight: priceTypeFromWire('${listing['price_type'] ?? 'fixed'}') == PriceType.perKg,
+      sellerDelivery: listing['seller_delivery'] == true,
+      deliveryCost: listing['delivery_cost'] == null ? null : double.tryParse('${listing['delivery_cost']}'),
+      deliveryRadiusKm: int.tryParse('${listing['delivery_radius_km']}'),
       counterpart: other['name'] as String? ?? '',
       counterpartId: other['id'] == null ? null : '${other['id']}',
       unread: int.tryParse('${json['unread_count']}') ?? 0,

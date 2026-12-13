@@ -120,6 +120,9 @@ class Listing {
     required this.publishedAt,
     this.documents = const [],
     this.negotiable = false,
+    this.sellerDelivery = false,
+    this.deliveryCost,
+    this.deliveryRadiusKm,
     this.isLot = false,
     this.wholesale = false,
     this.featured = false,
@@ -148,6 +151,11 @@ class Listing {
   final List<ListingDocument> documents;
   final DateTime publishedAt;
   final bool negotiable;
+
+  /// El vendedor puede llevar el pedido; su viaje se cobra aparte del producto.
+  final bool sellerDelivery;
+  final double? deliveryCost;
+  final int? deliveryRadiusKm;
   final bool isLot;
   final bool wholesale;
   final bool featured; // destacado pagado o puesto por moderación (vigente)

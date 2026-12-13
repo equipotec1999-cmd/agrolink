@@ -155,19 +155,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
               data: (listings) {
-                final featured = ref.watch(weeklyProvider).value ?? const <Listing>[];
+                final weekly = ref.watch(weeklyProvider).value;
+                final featured = weekly?.featured ?? const <Listing>[];
+                final topWeek = weekly?.topWeek ?? const <Listing>[];
                 final nearby = listings
                     .where((l) => _radius == null || l.location.distanceKm <= _radius!)
                     .toList()
                   ..sort((a, b) => a.location.distanceKm.compareTo(b.location.distanceKm));
                 return [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(pad, 28, pad, 14),
-                      child: const SectionHeader(title: 'Destacados de la semana'),
+                  // Dos apartados distintos: los pagados y los que se ganaron el lugar.
+                  // Así nadie pierde su «Top de la semana» porque alguien pagó.
+                  if (featured.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(pad, 28, pad, 14),
+                        child: const SectionHeader(title: 'Destacados'),
+                      ),
                     ),
-                  ),
-                  SliverToBoxAdapter(child: _FeaturedCarousel(listings: featured, catalog: catalog, padding: pad)),
+                    SliverToBoxAdapter(child: _FeaturedCarousel(listings: featured, catalog: catalog, padding: pad)),
+                  ],
+                  if (topWeek.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(pad, 28, pad, 4),
+                        child: const SectionHeader(title: 'Tops de la semana'),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(pad, 0, pad, 12),
+                        child: Text(
+                          'Se los ganaron por mérito propio: actividad, ventas y buenas reseñas. '
+                          'Cambian cada 2 días.',
+                          style: AppText.muted.copyWith(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(child: _FeaturedCarousel(listings: topWeek, catalog: catalog, padding: pad)),
+                  ],
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(pad, 28, pad, 12),

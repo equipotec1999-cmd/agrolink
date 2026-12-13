@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/layout/responsive.dart';
 import '../../../shared/widgets/agro_widgets.dart';
 import '../../../shared/utils/document_picker.dart';
@@ -385,6 +386,29 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                             ],
                           ),
                         ),
+                        // El vendedor lo lleva: se avisa aquí porque cambia lo que va a pagar.
+                        if (l.sellerDelivery) ...[
+                          const SizedBox(height: 8),
+                          FadeSlideIn(
+                            delay: const Duration(milliseconds: 40),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.local_shipping_outlined, size: 16, color: AppColors.leaf),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    (l.deliveryCost ?? 0) == 0
+                                        ? 'El vendedor puede llevarlo sin costo'
+                                            '${l.deliveryRadiusKm != null ? ' (hasta ${l.deliveryRadiusKm} km)' : ''}'
+                                        : 'El vendedor puede llevarlo por ${formatMoney(l.deliveryCost!)}'
+                                            '${l.deliveryRadiusKm != null ? ' (hasta ${l.deliveryRadiusKm} km)' : ''}',
+                                    style: AppText.muted.copyWith(fontSize: 12.5),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         // 3. Nombre
                         FadeSlideIn(

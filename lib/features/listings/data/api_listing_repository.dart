@@ -51,11 +51,26 @@ class ApiListingRepository implements ListingRepository {
   @override
   Future<List<Listing>> bySeller(String sellerId) => _fetchListings(query: {'seller_id': sellerId});
 
-  /// «Destacados de la semana»: pagados vigentes primero y luego los gratis por mérito.
+  /// Destacados pagados y Tops de la semana, cada uno en su lista: así los pagados nunca
+  /// desplazan a los que llegaron por mérito.
   @override
-  Future<List<Listing>> weekly() async {
+  Future<({List<Listing> featured, List<Listing> topWeek})> weekly() async {
     final response = await _client.get('/listings/weekly') as Map<String, dynamic>;
-    return _mapPage(response);
+    final pos = await DeviceLocation.lastKnown();
+
+    List<Listing> read(String key) => ((response[key] as List<dynamic>?) ?? const [])
+        .map((raw) => _fromJson(raw as Map<String, dynamic>, pos))
+        .toList();
+
+    // Un API viejo solo manda `data` con las dos listas juntas: se separan por weekly_kind.
+    if (response['featured'] == null && response['top_week'] == null) {
+      final all = (response['data'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+      return (
+        featured: all.where((j) => j['weekly_kind'] != 'merit').map((j) => _fromJson(j, pos)).toList(),
+        topWeek: all.where((j) => j['weekly_kind'] == 'merit').map((j) => _fromJson(j, pos)).toList(),
+      );
+    }
+    return (featured: read('featured'), topWeek: read('top_week'));
   }
 
   @override
@@ -169,6 +184,12 @@ class ApiListingRepository implements ListingRepository {
       'unit': draft.effectiveUnit,
       'sale_mode': draft.saleIsLot ? 'lot' : 'individual',
       'negotiable': draft.negotiable,
+      // Entrega por el vendedor: el monto del viaje se cobra aparte del producto.
+      'seller_delivery': draft.sellerDelivery,
+      if (draft.sellerDelivery)
+        'delivery_cost': double.tryParse(draft.deliveryCost.trim().replaceAll(',', '')) ?? 0,
+      if (draft.sellerDelivery && int.tryParse(draft.deliveryRadiusKm.trim()) != null)
+        'delivery_radius_km': int.parse(draft.deliveryRadiusKm.trim()),
       'attributes': attributesForApi(draft, type),
       'location': {
         'state': draft.state,
@@ -263,6 +284,9 @@ class ApiListingRepository implements ListingRepository {
       quantity: double.tryParse('${json['quantity']}') ?? 0,
       unit: json['unit'] as String,
       negotiable: json['negotiable'] as bool? ?? false,
+      sellerDelivery: json['seller_delivery'] == true,
+      deliveryCost: json['delivery_cost'] == null ? null : double.tryParse('${json['delivery_cost']}'),
+      deliveryRadiusKm: int.tryParse('${json['delivery_radius_km']}'),
       featured: json['featured'] == true,
       meritPick: json['weekly_kind'] == 'merit',
       isLot: json['sale_mode'] == 'lot',
